@@ -1,0 +1,21 @@
+{
+  "name": "caedes-row",
+  "private": true,
+  "description": "Caedes Row, created by Kymarli Fisher. All rights reserved.",
+  "license": "UNLICENSED",
+  "author": "Kymarli Fisher",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.3.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
