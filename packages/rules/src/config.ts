@@ -48,6 +48,7 @@ export interface RulesConfig {
     woundedTraceTimeMultiplier: number;
   };
   combat: CombatConfig;
+  obstacles: ObstacleConfig;
   /**
    * D-65: for the hunted, heavier armor softens the wounded slowdown but lowers base speed slightly.
    * Starting values, tuned in testing. Only Villain (light) and Vigilante (medium) are ever hunted in armor.
@@ -99,6 +100,24 @@ export interface CombatConfig {
   huntedStumbleS: number;
   /** D-36: the hunter's speed climbs slightly as the round goes on, up to this fraction at the end. Starting value. */
   hunterHeatMaxBonus: number;
+}
+
+/** D-55: obstacle difficulty tiers. */
+export type ObstacleTier = "simple" | "medium" | "complex";
+
+export interface ObstacleConfig {
+  /** D-55: points to trace and seconds allowed per tier. Complex picks 5 or 6 points. */
+  tiers: Record<
+    ObstacleTier,
+    { minPoints: number; maxPoints: number; timeS: number }
+  >;
+  /** D-03: how close (in screen fractions, 0 to 1) a drawn line must pass each point. Starting value. */
+  traceToleranceNorm: number;
+  /** D-42: both players slow down but keep moving while tracing. Starting value. */
+  tracingSpeedMultiplier: number;
+  /** D-55: tier odds in round 1 and in round 5; rounds between blend, so later rounds lean harder. Starting values. */
+  tierWeightsFirstRound: Record<ObstacleTier, number>;
+  tierWeightsLastRound: Record<ObstacleTier, number>;
 }
 
 /** D-46, D-65: armor weight classes. Heretics wear ritual garb, which counts as none. */
@@ -168,6 +187,17 @@ export const DEFAULT_CONFIG: RulesConfig = {
     huntedStumbleMultiplier: 0.5,
     huntedStumbleS: 1,
     hunterHeatMaxBonus: 0.05,
+  },
+  obstacles: {
+    tiers: {
+      simple: { minPoints: 3, maxPoints: 3, timeS: 1.5 },
+      medium: { minPoints: 4, maxPoints: 4, timeS: 1.75 },
+      complex: { minPoints: 5, maxPoints: 6, timeS: 2 },
+    },
+    traceToleranceNorm: 0.12,
+    tracingSpeedMultiplier: 0.6,
+    tierWeightsFirstRound: { simple: 0.6, medium: 0.3, complex: 0.1 },
+    tierWeightsLastRound: { simple: 0.2, medium: 0.4, complex: 0.4 },
   },
   armor: {
     none: { baseSpeedPenalty: 0, woundedSlowdownReduction: 0 },

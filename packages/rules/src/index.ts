@@ -7,6 +7,8 @@ export {
   DEFAULT_CONFIG,
   type ArmorTier,
   type CombatConfig,
+  type ObstacleConfig,
+  type ObstacleTier,
   type RulesConfig,
   type WeaponStats,
   type WeaponType,
@@ -32,6 +34,16 @@ export {
 export { nextRoundLength, type Role } from "./timer";
 export { createRitual, recordRoundWin, type RitualState } from "./ritual";
 export { seededRandom } from "./rng";
+export {
+  mirrorTrace,
+  pickTier,
+  pointsForTier,
+  tierWeights,
+  traceSucceeded,
+  traceTimeLimitS,
+  tracingSpeedMultiplier,
+  type TracePoint,
+} from "./obstacles";
 export {
   PANELS,
   dodgeGapForSafety,
