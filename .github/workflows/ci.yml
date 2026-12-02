@@ -26,3 +26,11 @@ jobs:
           npm run rules:summary
           npx prettier --write docs/RULES.md
           git diff --exit-code docs/RULES.md
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Simulator and Python analysis run end to end
+        run: |
+          pip install -r analysis/requirements.txt
+          npm run sim -- 200 1
+          python -I analysis/analyze.py sim/out/run-200-seed1.jsonl > /dev/null

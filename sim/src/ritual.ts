@@ -40,6 +40,8 @@ export interface RoundRecord {
   readonly winner: Role;
   /** Seconds into the round when it ended. */
   readonly endedAtS: number;
+  /** Seconds of chase with at least one player tracing, when no window can open. */
+  readonly tracingS: number;
   readonly stats: RoundStats;
 }
 
@@ -106,6 +108,8 @@ export function playRitual(
 
   const hunterPicks: Panel[] = [];
   const huntedPicks: Panel[] = [];
+  const hunterTells: Panel[] = [];
+  const huntedTells: Panel[] = [];
   const rounds: RoundRecord[] = [];
   let ritual = createRitual();
 
@@ -126,25 +130,45 @@ export function playRitual(
       (who === "hunter"
         ? hunterBot.traceChance(tier, false)
         : huntedBot.traceChance(tier, s.hunted.wounded));
+    let tracingS = 0;
     while (s.phase !== "over") {
       if (s.phase === "chase") {
+        if (s.hunterTrace !== null || s.huntedTrace !== null)
+          tracingS += SIM.dt;
         s = tickChase(s, SIM.dt, judge);
         continue;
       }
-      const hp = hunterBot.pick({
-        role: "hunter",
+      const hunterCtx = {
+        role: "hunter" as const,
         round: ritual.round,
         mine: hunterPicks,
         theirs: huntedPicks,
-      });
-      const dp = huntedBot.pick({
-        role: "hunted",
+        myTells: hunterTells,
+        theirTells: huntedTells,
+        huntedWounded: s.hunted.wounded,
+        myWins: ritual.wins.hunter,
+        theirWins: ritual.wins.hunted,
+      };
+      const huntedCtx = {
+        role: "hunted" as const,
         round: ritual.round,
         mine: huntedPicks,
         theirs: hunterPicks,
-      });
+        myTells: huntedTells,
+        theirTells: hunterTells,
+        huntedWounded: s.hunted.wounded,
+        myWins: ritual.wins.hunted,
+        theirWins: ritual.wins.hunter,
+      };
+      // Tells show as the window opens; then both picks lock (D-51, D-76).
+      const ht = hunterBot.tell(hunterCtx);
+      const dt = huntedBot.tell(huntedCtx);
+      const hp = hunterBot.pick(hunterCtx, dt);
+      const dp = huntedBot.pick(huntedCtx, ht);
       hunterPicks.push(hp);
       huntedPicks.push(dp);
+      hunterTells.push(ht);
+      huntedTells.push(dt);
       const r: { state: typeof s; outcome: PickOutcome } = resolveAttack(
         s,
         hp,
@@ -159,6 +183,7 @@ export function playRitual(
       lengthS,
       winner,
       endedAtS: Math.min(s.t, lengthS),
+      tracingS,
       stats: s.stats,
     });
     ritual = recordRoundWin(ritual, winner);

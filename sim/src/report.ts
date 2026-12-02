@@ -5,7 +5,7 @@ import {
   type ClassId,
   type Lineage,
 } from "../../packages/rules/src/index";
-import { BOT_STYLES, type BotStyle } from "./bots";
+import { AI_LEVELS, BOT_STYLES, type AiLevel, type BotStyle } from "./bots";
 import { playRitual, type RitualRecord } from "./ritual";
 
 /**
@@ -24,6 +24,39 @@ export function runTournament(
   for (let i = 0; i < rituals; i++) {
     const [x, y] = pairs[i % pairs.length] as [BotStyle, BotStyle];
     out.push(playRitual(x, y, rand, i));
+  }
+  return out;
+}
+
+/**
+ * D-48, D-73: each AI level against the one below, `rituals` times per pair, players alternating.
+ * Returns the upper level's ritual win rate for each pair.
+ */
+export function runAiLadder(
+  rituals: number,
+  seed: number,
+): { pair: string; upperWinPct: number }[] {
+  const rand = seededRandom(seed);
+  const out: { pair: string; upperWinPct: number }[] = [];
+  for (let k = 1; k < AI_LEVELS.length; k++) {
+    const upper = AI_LEVELS[k] as AiLevel;
+    const lower = AI_LEVELS[k - 1] as AiLevel;
+    let won = 0;
+    for (let i = 0; i < rituals; i++) {
+      const upperIsA = i % 2 === 0;
+      const r = playRitual(
+        upperIsA ? upper : lower,
+        upperIsA ? lower : upper,
+        rand,
+        i,
+      );
+      const winnerStyle = r.winner === "hunter" ? r.hunterBot : r.huntedBot;
+      if (winnerStyle === upper) won++;
+    }
+    out.push({
+      pair: `${upper} vs ${lower}`,
+      upperWinPct: (100 * won) / rituals,
+    });
   }
   return out;
 }
@@ -51,7 +84,11 @@ export interface Summary {
   readonly avgSecondsToFirstHunterKill: number;
   readonly hunterTraceFailsPerRound: number;
   readonly huntedTraceFailsPerRound: number;
+  /** Share of chase time with someone tracing, when no window can open. */
+  readonly tracingSharePct: number;
 }
+
+export type Ladder = readonly { pair: string; upperWinPct: number }[];
 
 /** Turn ritual records into the numbers the eval journal tracks (D-13, D-73, R-3). */
 export function summarize(records: readonly RitualRecord[]): Summary {
@@ -177,12 +214,17 @@ export function summarize(records: readonly RitualRecord[]): Summary {
       rounds.reduce((a, r) => a + r.stats.hunterTraceFails, 0) / rounds.length,
     huntedTraceFailsPerRound:
       rounds.reduce((a, r) => a + r.stats.huntedTraceFails, 0) / rounds.length,
+    tracingSharePct: pct(
+      rounds.reduce((a, r) => a + r.tracingS, 0),
+      rounds.reduce((a, r) => a + r.endedAtS, 0),
+    ),
   };
 }
 
 /** D-73 pass lines that the simulator can check today. */
 export function passLines(
   s: Summary,
+  ladder: Ladder = [],
 ): { line: string; value: string; pass: boolean | null }[] {
   const drift = Math.max(
     ...Object.values(s.lineageWinPct).map((v) => Math.abs(v - 50)),
@@ -210,8 +252,12 @@ export function passLines(
     },
     {
       line: "Each AI level beats the one below at least 60% of the time",
-      value: "AI levels come next in Phase 2",
-      pass: null,
+      value:
+        ladder.length === 0
+          ? "not run"
+          : ladder.map((l) => `${l.pair} ${fmt(l.upperWinPct)}`).join(", "),
+      pass:
+        ladder.length === 0 ? null : ladder.every((l) => l.upperWinPct >= 60),
     },
     {
       line: "The conditioning bot beats the random bot",
@@ -222,11 +268,11 @@ export function passLines(
 }
 
 /** A plain-language report for the eval journal. */
-export function toMarkdown(s: Summary): string {
+export function toMarkdown(s: Summary, ladder: Ladder = []): string {
   const L: string[] = [];
   L.push(`Rituals: ${s.rituals}`, "");
   L.push("| D-73 pass line | Result | Pass |", "|---|---|---|");
-  for (const p of passLines(s))
+  for (const p of passLines(s, ladder))
     L.push(
       `| ${p.line} | ${p.value} | ${p.pass === null ? "not yet" : p.pass ? "yes" : "no"} |`,
     );
@@ -238,6 +284,9 @@ export function toMarkdown(s: Summary): string {
   L.push(`| Rounds per ritual | ${s.avgRounds.toFixed(2)} |`);
   L.push(`| Attack windows per round | ${s.avgWindowsPerRound.toFixed(2)} |`);
   L.push(`| Picks that hit | ${fmt(s.hitPct)} |`);
+  L.push(
+    `| Chase time with someone tracing (no window possible) | ${fmt(s.tracingSharePct)} |`,
+  );
   L.push(
     `| Seconds into a round when the hunter kills | ${s.avgSecondsToFirstHunterKill.toFixed(1)} |`,
   );
