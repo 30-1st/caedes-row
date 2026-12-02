@@ -12,9 +12,8 @@ export {
   allowedRoles,
   assignRoles,
   canMatch,
-  isValidQueueEntry,
   lockedRole,
   type Lineage,
-  type QueueEntry,
+  type PoolEntry,
   type RoleAssignment,
 } from "./roles";

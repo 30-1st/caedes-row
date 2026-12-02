@@ -11,12 +11,13 @@ export const LINEAGES: readonly Lineage[] = [
   "heretic",
 ];
 
-/** A player waiting in the ranked queue. */
-export interface QueueEntry {
+/**
+ * A player waiting for a ranked match (D-98).
+ * There is one pool for everyone; players do not choose a role.
+ */
+export interface PoolEntry {
   readonly playerId: string;
   readonly lineage: Lineage;
-  /** D-05, D-07: the role the player queued for. A preference, not a guarantee. */
-  readonly preferredRole: Role;
 }
 
 /** D-32: Executioners always hunt, Heretics are always hunted, the rest can play either. */
@@ -32,21 +33,15 @@ export function allowedRoles(lineage: Lineage): readonly Role[] {
   return locked === null ? ["hunter", "hunted"] : [locked];
 }
 
-/** A queue entry is valid only if its lineage may play the preferred role (D-32). */
-export function isValidQueueEntry(entry: QueueEntry): boolean {
-  return allowedRoles(entry.lineage).includes(entry.preferredRole);
-}
-
 const opposite = (r: Role): Role => (r === "hunter" ? "hunted" : "hunter");
 
 /**
- * Whether two queued players may face each other (D-02, D-32).
+ * Whether two players in the pool may face each other (D-02, D-32).
  * Same lineage is never paired. The pair must also leave one hunter and one hunted possible.
  */
-export function canMatch(a: QueueEntry, b: QueueEntry): boolean {
+export function canMatch(a: PoolEntry, b: PoolEntry): boolean {
   if (a.playerId === b.playerId) return false;
   if (a.lineage === b.lineage) return false; // D-02
-  if (!isValidQueueEntry(a) || !isValidQueueEntry(b)) return false;
   return allowedRoles(a.lineage).some((r) =>
     allowedRoles(b.lineage).includes(opposite(r)),
   );
@@ -55,24 +50,21 @@ export function canMatch(a: QueueEntry, b: QueueEntry): boolean {
 export interface RoleAssignment {
   readonly hunter: string;
   readonly hunted: string;
-  /** D-32, D-91: true when the probability wheel decided the roles. */
-  readonly wheelSpun: boolean;
+  /** D-32, D-91: true when the coin toss decided the roles. */
+  readonly coinTossed: boolean;
 }
 
 /**
- * Decide who hunts (D-05, D-07, D-32).
+ * Decide who hunts once two players are matched (D-32, D-98).
  *
  * 1. A role-locked lineage always takes its fixed role; the other player takes the opposite.
- * 2. Both flexible and queued for different roles: each gets the role they queued for.
- * 3. Both flexible and queued for the same role: the probability wheel decides (heads hunts).
+ * 2. When both players can play either role, a coin toss decides (heads: player a hunts).
  *
- * Step 2 is a reading of D-05 and D-07 awaiting Khma's confirmation (see the pull request).
- *
- * @param rand seeded random number in [0, 1) for the wheel (BRIEF rule 8)
+ * @param rand seeded random number in [0, 1) for the toss (BRIEF rule 8)
  */
 export function assignRoles(
-  a: QueueEntry,
-  b: QueueEntry,
+  a: PoolEntry,
+  b: PoolEntry,
   rand: () => number,
 ): RoleAssignment {
   if (!canMatch(a, b)) {
@@ -83,21 +75,15 @@ export function assignRoles(
 
   if (lockA !== null) {
     return lockA === "hunter"
-      ? { hunter: a.playerId, hunted: b.playerId, wheelSpun: false }
-      : { hunter: b.playerId, hunted: a.playerId, wheelSpun: false };
+      ? { hunter: a.playerId, hunted: b.playerId, coinTossed: false }
+      : { hunter: b.playerId, hunted: a.playerId, coinTossed: false };
   }
   if (lockB !== null) {
     return lockB === "hunter"
-      ? { hunter: b.playerId, hunted: a.playerId, wheelSpun: false }
-      : { hunter: a.playerId, hunted: b.playerId, wheelSpun: false };
+      ? { hunter: b.playerId, hunted: a.playerId, coinTossed: false }
+      : { hunter: a.playerId, hunted: b.playerId, coinTossed: false };
   }
-  if (a.preferredRole !== b.preferredRole) {
-    return a.preferredRole === "hunter"
-      ? { hunter: a.playerId, hunted: b.playerId, wheelSpun: false }
-      : { hunter: b.playerId, hunted: a.playerId, wheelSpun: false };
-  }
-  // D-32: heads (a) hunts, tails (b) hunts.
   return rand() < 0.5
-    ? { hunter: a.playerId, hunted: b.playerId, wheelSpun: true }
-    : { hunter: b.playerId, hunted: a.playerId, wheelSpun: true };
+    ? { hunter: a.playerId, hunted: b.playerId, coinTossed: true }
+    : { hunter: b.playerId, hunted: a.playerId, coinTossed: true };
 }

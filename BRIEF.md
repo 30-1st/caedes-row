@@ -5,7 +5,7 @@ Caedes Row is the original work of Kymarli "Khma" Fisher. Khma is the author of 
 ## Sources of truth
 
 1. **Caedes Row Decision Tree**: https://claude.ai/artifact/SZ5D1FM1tsASfXQyXp1Y74
-   Every locked decision (D-01 to D-93), the audit, the ritual rules, weapons, classes, skills, traits, penalties, pricing, maps, lore and budget.
+   Every locked decision (D-01 onward), the audit, the ritual rules, weapons, classes, skills, traits, penalties, pricing, maps, lore and budget.
 2. **Caedes Row Production Roadmap**: https://claude.ai/artifact/T3sYDFQQkRDEZRbxDDRS3j
    The 9 phases, their tasks, owners and gates.
 
