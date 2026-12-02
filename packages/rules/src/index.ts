@@ -19,6 +19,7 @@ export {
   gapAfterDodgeM,
   hunterSpeed,
   huntedStumbleMultiplier,
+  lineageArmor,
   lineageWeaponTypes,
   type HunterSpeedState,
   type WindowCheck,

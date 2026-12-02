@@ -1,5 +1,10 @@
 // Caedes Row shared rules. Created by Kymarli Fisher.
-import { DEFAULT_CONFIG, type RulesConfig, type WeaponType } from "./config";
+import {
+  DEFAULT_CONFIG,
+  type ArmorTier,
+  type RulesConfig,
+  type WeaponType,
+} from "./config";
 import type { Lineage } from "./roles";
 
 /** D-46: weapon types each lineage may use. Heretics never wield a weapon. */
@@ -13,6 +18,23 @@ export function lineageWeaponTypes(lineage: Lineage): readonly WeaponType[] {
       return ["close", "mid"];
     case "heretic":
       return [];
+  }
+}
+
+/**
+ * D-46: armor weight by lineage. Heretics wear ritual garb only, which counts as none.
+ * Executioners are never hunted, so their heavy armor only matters for looks (A-18).
+ */
+export function lineageArmor(lineage: Lineage): ArmorTier {
+  switch (lineage) {
+    case "executioner":
+      return "heavy";
+    case "villain":
+      return "light";
+    case "vigilante":
+      return "medium";
+    case "heretic":
+      return "none";
   }
 }
 
