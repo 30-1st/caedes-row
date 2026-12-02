@@ -68,11 +68,11 @@ describe("the chase (D-09, D-41, D-44, D-89)", () => {
     expect(s.huntedX - s.hunterX).toBe(DEFAULT_CONFIG.round.startGapM);
   });
 
-  it("with no obstacles, a mid weapon's window opens near 20 s, once 5 m away", () => {
+  it("with no obstacles, a mid weapon's window opens near 16 s, once 5 m away", () => {
     const s = runToWindow(startRound(setup("mid")));
     expect(s.phase).toBe("pick");
-    expect(s.t).toBeGreaterThan(17);
-    expect(s.t).toBeLessThan(21);
+    expect(s.t).toBeGreaterThan(13.5);
+    expect(s.t).toBeLessThan(17);
     expect(s.huntedX - s.hunterX).toBeLessThanOrEqual(5);
   });
 
@@ -84,9 +84,9 @@ describe("the chase (D-09, D-41, D-44, D-89)", () => {
     expect(s.huntedX - s.hunterX).toBeLessThan(14);
   });
 
-  it("a close weapon needs the hunted in range for 0.5 s", () => {
+  it("a close weapon needs the hunted in range for 0.3 s", () => {
     const s = runToWindow(startRound(setup("close")));
-    expect(s.hunterTimeInRangeS).toBeGreaterThanOrEqual(0.5);
+    expect(s.hunterTimeInRangeS).toBeGreaterThanOrEqual(0.3);
     expect(s.huntedX - s.hunterX).toBeLessThanOrEqual(2);
   });
 
@@ -200,5 +200,54 @@ describe("rules that must always hold, across 3,000 random rounds", () => {
       if ((s.winner === "hunter") !== s.hunted.dead) broken++;
     }
     expect(broken).toBe(0);
+  });
+});
+
+describe("Angle Wheel lean (proposed, off by default)", () => {
+  const on = {
+    ...DEFAULT_CONFIG,
+    angleWheel: { leanDodgeBonusM: 2, leanHitPullM: 2 },
+  };
+
+  it("is off by default: leans change nothing", () => {
+    expect(
+      afterAttack("dodge", "mid", DEFAULT_CONFIG, {
+        hunter: false,
+        hunted: true,
+      }).gapM,
+    ).toBe(10);
+  });
+
+  it("a hunted who dodges the way they lean lands farther away", () => {
+    expect(
+      afterAttack("dodge", "mid", on, { hunter: false, hunted: true }).gapM,
+    ).toBe(12);
+    expect(
+      afterAttack("dodge", "mid", on, { hunter: false, hunted: false }).gapM,
+    ).toBe(10);
+  });
+
+  it("a hunter who hits the way they lean keeps the hunted closer, never inside range", () => {
+    expect(
+      afterAttack("hit", "mid", on, { hunter: true, hunted: false }).gapM,
+    ).toBe(8);
+    expect(
+      afterAttack(
+        "hit",
+        "close",
+        { ...on, angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 99 } },
+        { hunter: true, hunted: false },
+      ).gapM,
+    ).toBe(2);
+  });
+
+  it("resolveAttack reads the leans against the locked picks", () => {
+    let s = startRound(setup("mid"), on);
+    while (s.phase === "chase") s = tickChase(s, DT, always, on);
+    const { state } = resolveAttack(s, "left", "right", 1, on, {
+      hunter: "center",
+      hunted: "right",
+    });
+    expect(state.huntedX - state.hunterX).toBeCloseTo(12);
   });
 });

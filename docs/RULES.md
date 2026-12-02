@@ -11,8 +11,8 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 - Roles stay fixed for the whole ritual (D-98).
 - Opening: the probability wheel spins only when a coin toss decides the roles, then the hunter's baptism gives the life blessing (the weapon for their class), then round 1 starts (D-91).
 - Round 1 lasts 60 s (D-33).
-- After a hunter win, the next round is 15 s longer, up to 90 s (D-33).
-- After a hunted win, the next round is 8 s shorter. Back-to-back hunted wins add a 60% bonus (12.8 s). No round is shorter than 30 s. A hunter win resets the streak (D-31, A-16).
+- After a hunter win, the next round is 8 s longer, up to 90 s (D-33, D-102).
+- After a hunted win, the next round is 4 s shorter. Back-to-back hunted wins add a 60% bonus (6.4 s). No round is shorter than 30 s. A hunter win resets the streak (D-31, A-16, D-102).
 
 ## 2. Matchmaking and roles
 
@@ -34,9 +34,9 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 | Armor | Base speed lost | Wounded slowdown absorbed |
 |---|---|---|
 | None | 0% | 0% |
-| Light | 1% | 25% |
-| Medium | 2% | 50% |
-| Heavy | 3% | 75% |
+| Light | 0.5% | 25% |
+| Medium | 1% | 50% |
+| Heavy | 1.5% | 75% |
 
 ## 4. The pick window and dodging
 
@@ -53,7 +53,7 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 
 | Weapon | Range | Window opens when | Miss stagger | Dodge lands this far past range |
 |---|---|---|---|---|
-| Close | 2 m | hunted in range 0.5 s | 1.5 s | 5 m |
+| Close | 2 m | hunted in range 0.3 s | 1.5 s | 5 m |
 | Mid | 5 m | clear line | 2 s | 5 m |
 | Long | 10 m | clear line, lock on in range, then 1 s of aim | 10 s | 2 m |
 
@@ -69,7 +69,7 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 ## 6. Obstacles
 
 Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through its points, in order, before time runs out (D-03, D-10).
-- Each round the hunted starts 15 m ahead (*starting value*). Obstacles come about every 45 m in the calm first half and every 25 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
+- Each round the hunted starts 13 m ahead (*starting value*). Obstacles come about every 45 m in the calm first half and every 25 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
 - An obstacle the hunted has passed and the hunter has not blocks the line for mid and long weapons (D-89). The pick window never opens during a trace.
 
 | Tier | Points | Time |

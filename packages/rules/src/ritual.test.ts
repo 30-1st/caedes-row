@@ -23,20 +23,20 @@ describe("ritual flow (D-04, D-90, D-98)", () => {
   it("the hunter takes the ritual 3-0", () => {
     const s = play(["hunter", "hunter", "hunter"]);
     expect(s.winner).toBe("hunter");
-    expect(s.roundLengths).toEqual([60, 75, 90]);
+    expect(s.roundLengths).toEqual([60, 68, 76]);
   });
 
   it("the hunted takes the ritual 3-0 with the back-to-back cut", () => {
     const s = play(["hunted", "hunted", "hunted"]);
     expect(s.winner).toBe("hunted");
-    expect(s.roundLengths).toEqual([60, 52, 39.2]);
+    expect(s.roundLengths).toEqual([60, 56, 49.6]);
   });
 
   it("a hunter win resets the hunted streak (A-16)", () => {
     const s = play(["hunted", "hunter", "hunted"]);
     expect(s.huntedStreak).toBe(1);
-    // 60 -> 52 (hunted) -> 67 (hunter) -> 59 (single hunted cut, not the bonus)
-    expect(s.roundLengths).toEqual([60, 52, 67, 59]);
+    // 60 -> 56 (hunted) -> 64 (hunter) -> 60 (single hunted cut, not the bonus)
+    expect(s.roundLengths).toEqual([60, 56, 64, 60]);
   });
 
   it("a full 5-round ritual ends 3-2", () => {

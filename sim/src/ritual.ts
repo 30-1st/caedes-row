@@ -6,6 +6,7 @@ import {
   assignRoles,
   canMatch,
   createRitual,
+  DEFAULT_CONFIG,
   layObstacles,
   lineageArmor,
   recordRoundWin,
@@ -18,6 +19,7 @@ import {
   type PickOutcome,
   type Role,
   type RoundStats,
+  type RulesConfig,
 } from "../../packages/rules/src/index";
 import { createBot, type BotStyle } from "./bots";
 
@@ -89,6 +91,7 @@ export function playRitual(
   rand: () => number,
   seed: number,
   pair: [Character, Character] = drawPair(rand),
+  cfg: RulesConfig = DEFAULT_CONFIG,
 ): RitualRecord {
   const [a, b] = pair;
   const roles = assignRoles(
@@ -111,17 +114,20 @@ export function playRitual(
   const hunterTells: Panel[] = [];
   const huntedTells: Panel[] = [];
   const rounds: RoundRecord[] = [];
-  let ritual = createRitual();
+  let ritual = createRitual(cfg);
 
   while (ritual.winner === null) {
     const lengthS = ritual.roundLengths.at(-1) as number;
-    let s = startRound({
-      round: ritual.round,
-      lengthS,
-      hunterWeapon: weapon,
-      huntedArmor: lineageArmor(hunted.lineage),
-      obstacles: layObstacles(ritual.round, lengthS, rand),
-    });
+    let s = startRound(
+      {
+        round: ritual.round,
+        lengthS,
+        hunterWeapon: weapon,
+        huntedArmor: lineageArmor(hunted.lineage),
+        obstacles: layObstacles(ritual.round, lengthS, rand, cfg),
+      },
+      cfg,
+    );
     const judge = (
       who: Role,
       tier: Parameters<typeof hunterBot.traceChance>[0],
@@ -135,7 +141,7 @@ export function playRitual(
       if (s.phase === "chase") {
         if (s.hunterTrace !== null || s.huntedTrace !== null)
           tracingS += SIM.dt;
-        s = tickChase(s, SIM.dt, judge);
+        s = tickChase(s, SIM.dt, judge, cfg);
         continue;
       }
       const hunterCtx = {
@@ -174,6 +180,9 @@ export function playRitual(
         hp,
         dp,
         SIM.pickTimeS,
+        cfg,
+        // Each tell is that player's Angle Wheel lean (proposed rule; off unless cfg turns it on).
+        { hunter: ht, hunted: dt },
       );
       s = r.state;
     }
@@ -186,7 +195,7 @@ export function playRitual(
       tracingS,
       stats: s.stats,
     });
-    ritual = recordRoundWin(ritual, winner);
+    ritual = recordRoundWin(ritual, winner, cfg);
   }
 
   return {

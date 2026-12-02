@@ -12,11 +12,11 @@ export interface RulesConfig {
   timer: {
     /** D-33: round 1 lasts 60 s. */
     firstRoundS: number;
-    /** D-33: a hunter win adds 15 s to the next round. */
+    /** D-33, D-102: a hunter win adds time to the next round (8 s after tuning round 1). */
     hunterWinAddS: number;
     /** D-33: no round is longer than 90 s. */
     maxRoundS: number;
-    /** D-31: a hunted win cuts 8 s from the next round. */
+    /** D-31, D-102: a hunted win cuts time from the next round (4 s after tuning round 1). */
     huntedWinCutS: number;
     /** D-31: back-to-back hunted wins add a 60% bonus to the cut. Martyr's Third Wind raises it to 125% (A-01). */
     huntedStreakBonus: number;
@@ -53,6 +53,12 @@ export interface RulesConfig {
     /** D-36: the wounded hunted gets less time on line traces. Starting value, tuned in testing. */
     woundedTraceTimeMultiplier: number;
   };
+  /**
+   * Proposed, not locked: the Angle Wheel lean (D-51, D-52). Each player's wheel shows a lean as the window
+   * opens. Following your own lean pays: a hunted who dodges the way they lean lands farther away; a hunter
+   * who hits the way they lean keeps the hunted closer. Both 0 (off) until Khma approves the rule.
+   */
+  angleWheel: { leanDodgeBonusM: number; leanHitPullM: number };
   combat: CombatConfig;
   obstacles: ObstacleConfig;
   economy: EconomyConfig;
@@ -167,9 +173,10 @@ export const DEFAULT_CONFIG: RulesConfig = {
   },
   timer: {
     firstRoundS: 60,
-    hunterWinAddS: 15,
+    // D-102 tuning round 1 (was +15 s and -8 s): the gentler swing lifts the round-1 comeback over 25%.
+    hunterWinAddS: 8,
     maxRoundS: 90,
-    huntedWinCutS: 8,
+    huntedWinCutS: 4,
     huntedStreakBonus: 0.6,
     minRoundS: 30,
   },
@@ -181,8 +188,10 @@ export const DEFAULT_CONFIG: RulesConfig = {
     safetyTargetS: 10,
   },
   round: {
-    startGapM: 15,
+    // D-102 tuning round 1 (was 15 m): balances the roles at about 50%.
+    startGapM: 13,
   },
+  angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 0 },
   speeds: {
     hunterMps: 7,
     huntedMps: 6.5,
@@ -197,7 +206,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
     weapons: {
       close: {
         rangeM: 2,
-        dwellS: 0.5,
+        // D-102 tuning round 1 (was 0.5 s): helps the close-weapon classes.
+        dwellS: 0.3,
         needsClearLine: false,
         aimS: 0,
         // Weapons table: close has the shortest miss stagger.
@@ -260,8 +270,9 @@ export const DEFAULT_CONFIG: RulesConfig = {
   },
   armor: {
     none: { baseSpeedPenalty: 0, woundedSlowdownReduction: 0 },
-    light: { baseSpeedPenalty: 0.01, woundedSlowdownReduction: 0.25 },
-    medium: { baseSpeedPenalty: 0.02, woundedSlowdownReduction: 0.5 },
-    heavy: { baseSpeedPenalty: 0.03, woundedSlowdownReduction: 0.75 },
+    // D-102 tuning round 1 (speed costs halved): armor's cost was large in closing terms (run 01).
+    light: { baseSpeedPenalty: 0.005, woundedSlowdownReduction: 0.25 },
+    medium: { baseSpeedPenalty: 0.01, woundedSlowdownReduction: 0.5 },
+    heavy: { baseSpeedPenalty: 0.015, woundedSlowdownReduction: 0.75 },
   },
 };

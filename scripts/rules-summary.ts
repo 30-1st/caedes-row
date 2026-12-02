@@ -55,11 +55,11 @@ out(
 );
 out(`- Round 1 lasts ${C.timer.firstRoundS} s (D-33).`);
 out(
-  `- After a hunter win, the next round is ${C.timer.hunterWinAddS} s longer, up to ${C.timer.maxRoundS} s (D-33).`,
+  `- After a hunter win, the next round is ${C.timer.hunterWinAddS} s longer, up to ${C.timer.maxRoundS} s (D-33, D-102).`,
 );
 out(
   `- After a hunted win, the next round is ${C.timer.huntedWinCutS} s shorter. Back-to-back hunted wins add a ${pct(C.timer.huntedStreakBonus)} bonus ` +
-    `(${round2(C.timer.huntedWinCutS * (1 + C.timer.huntedStreakBonus))} s). No round is shorter than ${C.timer.minRoundS} s. A hunter win resets the streak (D-31, A-16).`,
+    `(${round2(C.timer.huntedWinCutS * (1 + C.timer.huntedStreakBonus))} s). No round is shorter than ${C.timer.minRoundS} s. A hunter win resets the streak (D-31, A-16, D-102).`,
 );
 
 out();
