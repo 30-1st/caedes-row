@@ -8,17 +8,15 @@ import { BOT_STYLES, createBot, type Bot } from "./bots";
 import { passLines, runAiLadder, runTournament, summarize } from "./report";
 import { playRitual } from "./ritual";
 
-/** A hunter bot against a hunted bot for n picks; counts hits and dodges after the first 10. */
-function duel(
-  hunter: Bot,
-  hunted: Bot,
-  n: number,
-  rand: () => number,
-): [number, number] {
+/**
+ * A hunter bot against a hunted bot for n picks, reading each other's leans perfectly; counts hits and
+ * dodges after the first 10.
+ */
+function duel(hunter: Bot, hunted: Bot, n: number): [number, number] {
   const hp: Panel[] = [];
   const dp: Panel[] = [];
-  const ht: Panel[] = [];
-  const dt: Panel[] = [];
+  const hl: Panel[] = [];
+  const dl: Panel[] = [];
   let hits = 0;
   let dodges = 0;
   for (let i = 0; i < n; i++) {
@@ -28,31 +26,30 @@ function duel(
       role: "hunter" as const,
       mine: hp,
       theirs: dp,
-      myTells: ht,
-      theirTells: dt,
+      myLeans: hl,
+      theirLeans: dl,
     };
     const dc = {
       ...base,
       role: "hunted" as const,
       mine: dp,
       theirs: hp,
-      myTells: dt,
-      theirTells: ht,
+      myLeans: dl,
+      theirLeans: hl,
     };
-    const a = hunter.tell(hc);
-    const b = hunted.tell(dc);
-    const x = hunter.pick(hc, b);
-    const y = hunted.pick(dc, a);
+    const a = hunter.lean(hc);
+    const b = hunted.lean(dc);
+    const x = hunter.pick(hc, a, b, null);
+    const y = hunted.pick(dc, b, a, null);
     hp.push(x);
     dp.push(y);
-    ht.push(a);
-    dt.push(b);
+    hl.push(a);
+    dl.push(b);
     if (i >= 10) {
       if (x === y) hits++;
       else dodges++;
     }
   }
-  void rand;
   return [hits, dodges];
 }
 
@@ -99,18 +96,13 @@ describe("simulator (D-13, D-16, D-70)", () => {
     const rand = seededRandom(2);
     const patterned = createBot("patterned", rand);
     const exploiting = createBot("exploiting", rand);
-    const [hits] = duel(exploiting, patterned, 40, rand);
+    const [hits] = duel(exploiting, patterned, 40);
     expect(hits / 30).toBeGreaterThan(0.4);
   });
 
   it("Medium reads Easy's honest tells (D-48)", () => {
     const rand = seededRandom(4);
-    const [hits] = duel(
-      createBot("medium", rand),
-      createBot("easy", rand),
-      60,
-      rand,
-    );
+    const [hits] = duel(createBot("medium", rand), createBot("easy", rand), 60);
     expect(hits / 50).toBeGreaterThan(0.45);
   });
 
@@ -120,7 +112,6 @@ describe("simulator (D-13, D-16, D-70)", () => {
       createBot("exploiting", rand),
       createBot("hard", rand),
       60,
-      rand,
     );
     expect(dodges / 50).toBeGreaterThan(0.75);
   });

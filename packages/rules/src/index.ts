@@ -100,9 +100,18 @@ export {
 export {
   resolveAttack,
   startRound,
+  tellClarity,
   tickChase,
+  useActive,
   type RoundSetup,
   type RoundState,
   type RoundStats,
   type TraceJudge,
 } from "./round";
+export {
+  activeEffect,
+  foresightReveal,
+  kitEffects,
+  type Kit,
+  type KitEffects,
+} from "./skills";
