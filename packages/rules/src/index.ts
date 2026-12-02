@@ -7,6 +7,7 @@ export {
   DEFAULT_CONFIG,
   type ArmorTier,
   type CombatConfig,
+  type EconomyConfig,
   type ObstacleConfig,
   type ObstacleTier,
   type RulesConfig,
@@ -34,6 +35,25 @@ export {
 export { nextRoundLength, type Role } from "./timer";
 export { createRitual, recordRoundWin, type RitualState } from "./ritual";
 export { seededRandom } from "./rng";
+export {
+  CLASSES,
+  SKILLS,
+  TRAITS,
+  skillSlots,
+  skillsForClass,
+  validateLoadout,
+  type ClassDef,
+  type ClassId,
+  type SkillDef,
+  type SkillKind,
+  type TraitDef,
+} from "./content";
+export {
+  canCreateCharacter,
+  ritualPayout,
+  skillUnlockCost,
+  type RosterCharacter,
+} from "./economy";
 export {
   mirrorTrace,
   pickTier,
