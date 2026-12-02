@@ -1,0 +1,83 @@
+// Caedes Row shared rules. Created by Kymarli Fisher.
+import { DEFAULT_CONFIG, type RulesConfig } from "./config";
+
+/** The three panels of the probability window (design doc, D-08). */
+export type Panel = "left" | "center" | "right";
+
+export const PANELS: readonly Panel[] = ["left", "center", "right"];
+
+/**
+ * What a resolved pick means (design doc, D-38).
+ * - hit: the hunted loses a heart.
+ * - dodge: the hunter missed; the hunted gains distance and the hunter staggers.
+ * - whiff: neither player picked. Provisional rule awaiting Khma (see pull request).
+ */
+export type PickOutcome = "hit" | "dodge" | "whiff";
+
+/** D-93: a pick counts only if made within the 2 s window. */
+export function isPickInTime(
+  secondsAfterOpen: number,
+  cfg: RulesConfig = DEFAULT_CONFIG,
+): boolean {
+  return secondsAfterOpen >= 0 && secondsAfterOpen <= cfg.pick.windowS;
+}
+
+/**
+ * Resolve the probability window. Picks are locked on the server before either is shown (D-76);
+ * this function only sees them after both are locked. `null` means no pick in time.
+ *
+ * - Same panel: hit. Different panels: dodge (design doc).
+ * - Hunted did not pick: counts as a hit. Hunter did not pick: counts as a miss, so a dodge (D-38).
+ * - Neither picked: whiff (provisional).
+ */
+export function resolvePick(
+  hunterPick: Panel | null,
+  huntedPick: Panel | null,
+): PickOutcome {
+  if (hunterPick === null && huntedPick === null) return "whiff";
+  if (huntedPick === null) return "hit";
+  if (hunterPick === null) return "dodge";
+  return hunterPick === huntedPick ? "hit" : "dodge";
+}
+
+/**
+ * Seconds until a hunter at `gapBeyondRangeM` metres outside attack range is back in range,
+ * given both speeds in m/s. Infinity when the hunter is not faster.
+ */
+export function secondsUntilInRange(
+  gapBeyondRangeM: number,
+  hunterMps: number,
+  huntedMps: number,
+): number {
+  const closing = hunterMps - huntedMps;
+  if (gapBeyondRangeM <= 0) return 0;
+  if (closing <= 0) return Infinity;
+  return gapBeyondRangeM / closing;
+}
+
+/**
+ * D-39: the gap beyond attack range a dodge must open so the hunted is safe for the target time.
+ * Example with base speeds 7 and 6.5 m/s and the 10 s target: 5 m.
+ * The miss stagger also blocks attacks (D-36); safety is whichever lasts longer, so weapons with a
+ * long stagger (long range, A-03) need a smaller gap. Weapon-specific tuning comes in the weapons rules.
+ */
+export function dodgeGapForSafety(
+  hunterMps: number,
+  huntedMps: number,
+  cfg: RulesConfig = DEFAULT_CONFIG,
+): number {
+  return Math.max(0, (hunterMps - huntedMps) * cfg.dodge.safetyTargetS);
+}
+
+/** D-39: seconds of safety after a dodge: the longer of the miss stagger and the time to close the gap. */
+export function dodgeSafetySeconds(
+  gapBeyondRangeM: number,
+  missStaggerS: number,
+  hunterMps: number,
+  huntedMps: number,
+): number {
+  return Math.max(
+    missStaggerS,
+    secondsUntilInRange(gapBeyondRangeM, hunterMps, huntedMps),
+  );
+}
