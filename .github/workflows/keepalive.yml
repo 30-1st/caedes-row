@@ -1,7 +1,7 @@
 # Daily database ping so free Supabase projects never pause after 7 idle days (D-92).
 # Infrastructure only; no agent runs here (BRIEF rule 5).
-# Needs two repository secrets: SUPABASE_LIVE_DB_URL and SUPABASE_DEV_DB_URL.
-# Until they are added, each step skips instead of failing.
+# Calls public.keepalive() (returns 1, reads no tables) with each project's publishable key.
+# Publishable keys are public by design (they ship in the game client), so no secrets are needed.
 name: Supabase keep-alive
 
 on:
@@ -15,18 +15,21 @@ permissions:
 jobs:
   ping:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: live
+            url: https://wuoubqfursqwbeyzwboh.supabase.co
+            key: sb_publishable_fu5191CJSCJlmItYTM1imQ_QyqsPCmm
+          - name: dev
+            url: https://tnizumjcvjnelidmiqhb.supabase.co
+            key: sb_publishable_u8JQNI_vwIkJ2e_wpnv2og_QUBIicqm
     steps:
-      - name: Install Postgres client
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
-      - name: Ping live database
-        env:
-          DB_URL: ${{ secrets.SUPABASE_LIVE_DB_URL }}
+      - name: Ping ${{ matrix.name }} database
         run: |
-          if [ -z "$DB_URL" ]; then echo "Live secret not set yet, skipping."; exit 0; fi
-          psql "$DB_URL" -tAc "select 1" > /dev/null && echo "Live database is awake."
-      - name: Ping dev database
-        env:
-          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
-        run: |
-          if [ -z "$DB_URL" ]; then echo "Dev secret not set yet, skipping."; exit 0; fi
-          psql "$DB_URL" -tAc "select 1" > /dev/null && echo "Dev database is awake."
+          code=$(curl -s -o /tmp/out -w "%{http_code}" -X POST \
+            "${{ matrix.url }}/rest/v1/rpc/keepalive" \
+            -H "apikey: ${{ matrix.key }}" \
+            -H "Content-Type: application/json" -d '{}')
+          echo "HTTP $code: $(cat /tmp/out)"
+          test "$code" = "200"
