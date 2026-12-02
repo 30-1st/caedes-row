@@ -3,7 +3,23 @@
 
 export const RULES_VERSION = "0.1.0";
 
-export { DEFAULT_CONFIG, type ArmorTier, type RulesConfig } from "./config";
+export {
+  DEFAULT_CONFIG,
+  type ArmorTier,
+  type CombatConfig,
+  type RulesConfig,
+  type WeaponStats,
+  type WeaponType,
+} from "./config";
+export {
+  attackWindowOpen,
+  gapAfterDodgeM,
+  hunterSpeed,
+  huntedStumbleMultiplier,
+  lineageWeaponTypes,
+  type HunterSpeedState,
+  type WindowCheck,
+} from "./combat";
 export {
   huntedFailsObstacle,
   huntedSpeed,

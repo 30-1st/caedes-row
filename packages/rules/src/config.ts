@@ -47,6 +47,7 @@ export interface RulesConfig {
     /** D-36: the wounded hunted gets less time on line traces. Starting value, tuned in testing. */
     woundedTraceTimeMultiplier: number;
   };
+  combat: CombatConfig;
   /**
    * D-65: for the hunted, heavier armor softens the wounded slowdown but lowers base speed slightly.
    * Starting values, tuned in testing. Only Villain (light) and Vigilante (medium) are ever hunted in armor.
@@ -60,6 +61,44 @@ export interface RulesConfig {
       woundedSlowdownReduction: number;
     }
   >;
+}
+
+/** D-41: the three weapon types. */
+export type WeaponType = "close" | "mid" | "long";
+
+export interface WeaponStats {
+  /** D-89: attack range in metres. */
+  rangeM: number;
+  /** D-89: close weapons need the hunted in range this long before the window opens. */
+  dwellS: number;
+  /** D-89: mid and long weapons need a clear line, no obstacle between. */
+  needsClearLine: boolean;
+  /** D-89: long weapons need the hunter to slow and aim this long. */
+  aimS: number;
+  /** D-36, A-03: after a miss, the hunter cannot attack for this long (long range: a reload). */
+  missStaggerS: number;
+  /**
+   * D-39, A-03: on a dodge, the hunted ends up this far beyond attack range.
+   * Paired with missStaggerS so each weapon reaches about 10 s of safety. Starting values.
+   */
+  dodgeGapBeyondRangeM: number;
+}
+
+export interface CombatConfig {
+  weapons: Record<WeaponType, WeaponStats>;
+  /** D-36: after a miss the hunter is 20% slower for 1 s. */
+  missSlowMultiplier: number;
+  missSlowS: number;
+  /** D-89: the hunter slows while aiming a long weapon. Starting value. */
+  aimSlowMultiplier: number;
+  /** D-36: a hunter who fails an obstacle runs at half speed for about 1.5 s. */
+  hunterStumbleMultiplier: number;
+  hunterStumbleS: number;
+  /** D-36: a hunted who fails an obstacle loses distance. Modelled as a short slowdown. Starting values. */
+  huntedStumbleMultiplier: number;
+  huntedStumbleS: number;
+  /** D-36: the hunter's speed climbs slightly as the round goes on, up to this fraction at the end. Starting value. */
+  hunterHeatMaxBonus: number;
 }
 
 /** D-46, D-65: armor weight classes. Heretics wear ritual garb, which counts as none. */
@@ -93,6 +132,42 @@ export const DEFAULT_CONFIG: RulesConfig = {
     freeStumblesPerRound: 1,
     woundedSpeedMultiplier: 0.9,
     woundedTraceTimeMultiplier: 0.85,
+  },
+  combat: {
+    weapons: {
+      close: {
+        rangeM: 2,
+        dwellS: 0.5,
+        needsClearLine: false,
+        aimS: 0,
+        missStaggerS: 2,
+        dodgeGapBeyondRangeM: 5,
+      },
+      mid: {
+        rangeM: 5,
+        dwellS: 0,
+        needsClearLine: true,
+        aimS: 0,
+        missStaggerS: 2,
+        dodgeGapBeyondRangeM: 5,
+      },
+      long: {
+        rangeM: 10,
+        dwellS: 0,
+        needsClearLine: true,
+        aimS: 1,
+        missStaggerS: 10,
+        dodgeGapBeyondRangeM: 2,
+      },
+    },
+    missSlowMultiplier: 0.8,
+    missSlowS: 1,
+    aimSlowMultiplier: 0.5,
+    hunterStumbleMultiplier: 0.5,
+    hunterStumbleS: 1.5,
+    huntedStumbleMultiplier: 0.5,
+    huntedStumbleS: 1,
+    hunterHeatMaxBonus: 0.05,
   },
   armor: {
     none: { baseSpeedPenalty: 0, woundedSlowdownReduction: 0 },
