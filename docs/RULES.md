@@ -44,6 +44,7 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 - Same panel: hit, the hunted loses a heart. Different panel: dodge (D-39).
 - Hunted does not pick: counts as a hit. Hunter does not pick: counts as a miss (D-38).
 - Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, and the hunter waits 2 s before the next attack window (D-100).
+- Tells are always visible: the hunted sees the hunter's shadow stain, the hunter sees which way the hunted faces. As the window opens each player shows a lean, read correctly 55% of the time (D-51, *starting value*). A player may switch away from their lean before the picks lock, which is a feint; a switch that misses the window loses the pick (D-38). There is no bonus for following your lean (D-104, proposed).
 - A dodge should keep the hunted safe for about 10 s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, or the time to close the gap the dodge opened (at base speeds, 5 m past range buys 10 s). Close and mid weapons get their safety from distance; long weapons get it from the reload (A-03). Safety by weapon: close 10 s, mid 10 s, long 10 s.
 - After any attack, hit or dodge, the hunter's weapon stagger applies and the players separate by the weapon's gap. A hit also costs a heart. A wounded hunted is slower, so the same gap buys less time: about 4.35 s after a mid-weapon hit. There is no speed boost for the hunter after a hit (D-101).
 
@@ -108,10 +109,12 @@ Each player brings 1 unlocked active and 1 unlocked passive skill from their cla
 
 The other 16 skills (2 per class) are drafted in production for Khma's approval (D-85).
 
+- Each active skill can be used once per round with the skill button (D-52, *starting value*). Interpretations pending Khma: Foresight shows one panel the hunter is not leaning toward; Prophecy is one fully clear read of the hunter's lean, once per ritual, on a pick that can end the round; Snare drops a net just ahead of where the hunted lands after a dodge.
 - Villain trait, Plague Blood: As hunter, hits leave a bleed trail; as hunted, a hit taken slows the hunter for 1 s (D-86).
 - Executioner trait, Preservation: Stumbles wear off faster (D-86).
 - Vigilante trait, Road Sense: Line traces are more forgiving (D-86).
 - Heretic trait, Prophecy: Once per ritual, the hunter's tell at full brightness for one pick (D-86).
+- Villain's bleed trail: after a Villain's hit the hunted runs 5% slower for 3 s, and the trail shows on screen; Fever Sight makes it last longer (D-103). As hunted, a hit taken slows the hunter 20% for 1 s (A-02, *starting value*).
 
 ## 8. Diamonds
 

@@ -6,6 +6,7 @@ import {
   type RulesConfig,
 } from "../../packages/rules/src/index";
 import { runAiLadder, runTournament, summarize } from "./report";
+import { SIM } from "./ritual";
 
 type Patch = { [k: string]: unknown };
 
@@ -33,36 +34,24 @@ export function patchConfig(base: RulesConfig, patch: Patch): RulesConfig {
 export interface Variant {
   readonly name: string;
   readonly patch: Patch;
+  /** Whether characters bring skills and traits (default on). */
+  readonly skills?: boolean;
 }
 
-const halfArmor: Patch = {
-  armor: {
-    light: { baseSpeedPenalty: 0.005 },
-    medium: { baseSpeedPenalty: 0.01 },
-    heavy: { baseSpeedPenalty: 0.015 },
-  },
-};
-const closeDwell: Patch = { combat: { weapons: { close: { dwellS: 0.3 } } } };
-const startGap12: Patch = { round: { startGapM: 12 } };
-const wheel2: Patch = { angleWheel: { leanDodgeBonusM: 2, leanHitPullM: 2 } };
-
 export const VARIANTS: readonly Variant[] = [
-  { name: "baseline", patch: {} },
-  { name: "armor cost halved", patch: halfArmor },
-  { name: "close dwell 0.3 s", patch: closeDwell },
-  { name: "start gap 12 m", patch: startGap12 },
+  { name: "live lean, no skills", patch: {}, skills: false },
+  { name: "live lean, skills on", patch: {} },
   {
-    name: "timer +8 s / -4 s",
-    patch: { timer: { hunterWinAddS: 8, huntedWinCutS: 4 } },
+    name: "Khma's mix: commit bonus 1 m",
+    patch: { angleWheel: { leanDodgeBonusM: 1, leanHitPullM: 1 } },
   },
   {
-    name: "timer flat 60 s",
-    patch: { timer: { hunterWinAddS: 0, huntedWinCutS: 0 } },
+    name: "skills on, start gap 12.5 m",
+    patch: { round: { startGapM: 12.5 } },
   },
-  { name: "Angle Wheel 2 m", patch: wheel2 },
   {
-    name: "Angle Wheel 3 m",
-    patch: { angleWheel: { leanDodgeBonusM: 3, leanHitPullM: 3 } },
+    name: "skills on, start gap 13.5 m",
+    patch: { round: { startGapM: 13.5 } },
   },
 ];
 
@@ -74,17 +63,19 @@ export function compare(
   ladderRituals = 0,
 ): string {
   const rows = [
-    "| Variant | Hunter wins | Worst lineage | Comeback | Close classes | Windows / round | Conditioning vs random | Exploiting | Ladder |",
+    "| Variant | Hunter wins | Worst lineage | Comeback | Class spread | Conditioning vs random | Exploiting | Timeouts / round | Ladder |",
     "|---|---|---|---|---|---|---|---|---|",
   ];
   for (const v of variants) {
     const cfg = patchConfig(DEFAULT_CONFIG, v.patch);
+    SIM.skills = v.skills ?? true;
     const s = summarize(runTournament(rituals, seed, undefined, cfg));
     const worst = Object.entries(s.lineageWinPct).sort(
       (a, b) => Math.abs(b[1] - 50) - Math.abs(a[1] - 50),
     )[0] as [string, number];
-    const close =
-      ((s.classWinPct.headsman ?? NaN) + (s.classWinPct.enforcer ?? NaN)) / 2;
+    const classes = Object.entries(s.classWinPct).sort((x, y) => x[1] - y[1]);
+    const low = classes[0] as [string, number];
+    const high = classes.at(-1) as [string, number];
     const ladder =
       ladderRituals > 0
         ? runAiLadder(ladderRituals, seed, cfg)
@@ -93,11 +84,12 @@ export function compare(
         : "";
     rows.push(
       `| ${v.name} | ${s.hunterRitualWinPct.toFixed(1)}% | ${worst[0]} ${worst[1].toFixed(1)}% | ` +
-        `${s.round1LoserComebackPct.toFixed(1)}% | ${close.toFixed(1)}% | ${s.avgWindowsPerRound.toFixed(2)} | ` +
+        `${s.round1LoserComebackPct.toFixed(1)}% | ${low[0]} ${low[1].toFixed(1)}% to ${high[0]} ${high[1].toFixed(1)}% | ` +
         `${s.styleWinPct.conditioning.toFixed(1)}% vs ${s.styleWinPct.random.toFixed(1)}% | ` +
-        `${s.styleWinPct.exploiting.toFixed(1)}% | ${ladder} |`,
+        `${s.styleWinPct.exploiting.toFixed(1)}% | ${s.timeoutsPerRound.toFixed(2)} | ${ladder} |`,
     );
   }
+  SIM.skills = true;
   return rows.join("\n");
 }
 

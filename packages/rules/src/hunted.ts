@@ -61,12 +61,17 @@ export function huntedSpeed(
   state: HuntedRoundState,
   armor: ArmorTier = "none",
   cfg: RulesConfig = DEFAULT_CONFIG,
+  extraWoundedReduction = 0,
 ): number {
   const a = cfg.armor[armor];
   const base = cfg.speeds.huntedMps * (1 - a.baseSpeedPenalty);
   if (!state.wounded) return base;
-  const slowdown =
-    (1 - cfg.hunted.woundedSpeedMultiplier) * (1 - a.woundedSlowdownReduction);
+  // Brace adds to the armor's share of the wounded slowdown absorbed, never past all of it.
+  const absorbed = Math.min(
+    1,
+    a.woundedSlowdownReduction + extraWoundedReduction,
+  );
+  const slowdown = (1 - cfg.hunted.woundedSpeedMultiplier) * (1 - absorbed);
   return base * (1 - slowdown);
 }
 

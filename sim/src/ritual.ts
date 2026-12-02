@@ -1,22 +1,29 @@
 // Caedes Row simulator: one full ritual between two bots. Created by Kymarli Fisher.
-// Matchmaking, roles, the timer, every round and every pick come from @caedes/rules.
+// Matchmaking, roles, the timer, every round, every pick, every skill and trait come from @caedes/rules.
 import {
   CLASSES,
+  DEFAULT_CONFIG,
   LINEAGES,
+  PANELS,
+  SKILLS,
   assignRoles,
   canMatch,
   createRitual,
-  DEFAULT_CONFIG,
+  foresightReveal,
+  kitEffects,
   layObstacles,
   lineageArmor,
   recordRoundWin,
   resolveAttack,
   startRound,
+  tellClarity,
   tickChase,
+  useActive,
   type ClassId,
+  type Kit,
   type Lineage,
+  type ObstacleTier,
   type Panel,
-  type PickOutcome,
   type Role,
   type RoundStats,
   type RulesConfig,
@@ -29,6 +36,10 @@ export const SIM = {
   dt: 0.05,
   /** How long a bot's pick takes inside the 2 s window (D-93). Real players take longer. */
   pickTimeS: 1,
+  /** Chance a late switch away from your lean misses the 2 s window, which loses the pick (D-38). */
+  switchFailChance: 0.1,
+  /** Whether characters bring their skills and traits (run 05 compares both). */
+  skills: true,
 };
 
 export interface Character {
@@ -44,6 +55,9 @@ export interface RoundRecord {
   readonly endedAtS: number;
   /** Seconds of chase with at least one player tracing, when no window can open. */
   readonly tracingS: number;
+  /** Late switches made, and how many ran out the window. */
+  readonly switches: number;
+  readonly timeouts: number;
   readonly stats: RoundStats;
 }
 
@@ -82,6 +96,25 @@ export function drawPair(rand: () => number): [Character, Character] {
 }
 
 /**
+ * D-84: the kit a character brings for the role it plays: its class's starting skills for that role
+ * (at most one active and one passive in the starting set), all unlocked, plus its lineage trait.
+ */
+export function kitFor(c: Character, role: Role): Kit {
+  return {
+    lineage: c.lineage,
+    skills: SIM.skills
+      ? SKILLS.filter((s) => s.classId === c.classId && s.role === role).map(
+          (s) => s.id,
+        )
+      : [],
+  };
+}
+
+/** Read a lean: right with chance `clarity`, otherwise any panel (D-51). */
+const readLean = (lean: Panel, clarity: number, rand: () => number): Panel =>
+  rand() < clarity ? lean : (PANELS[Math.floor(rand() * 3)] as Panel);
+
+/**
  * Play one ritual. Player a uses `styleA`, player b uses `styleB`; roles come from the role locks or
  * the coin toss (D-32, D-98). Deterministic for a given seed.
  */
@@ -108,13 +141,20 @@ export function playRitual(
   const huntedBot = createBot(huntedStyle, rand);
   const weapon = CLASSES[hunter.classId].weapon;
   if (weapon === null) throw new Error("The hunter has no weapon.");
+  const hunterKit = kitFor(hunter, "hunter");
+  const huntedKit = kitFor(hunted, "hunted");
+  const streakBonus = kitEffects(hunterKit, huntedKit).streakBonus;
 
   const hunterPicks: Panel[] = [];
   const huntedPicks: Panel[] = [];
-  const hunterTells: Panel[] = [];
-  const huntedTells: Panel[] = [];
+  const hunterLeans: Panel[] = [];
+  const huntedLeans: Panel[] = [];
+  /** Each side's leans as the other read them. */
+  const hunterLeansSeen: Panel[] = [];
+  const huntedLeansSeen: Panel[] = [];
   const rounds: RoundRecord[] = [];
-  let ritual = createRitual(cfg);
+  let prophecyLeft = hunted.lineage === "heretic" && SIM.skills ? 1 : 0;
+  let ritual = createRitual(cfg, streakBonus ?? cfg.timer.huntedStreakBonus);
 
   while (ritual.winner === null) {
     const lengthS = ritual.roundLengths.at(-1) as number;
@@ -125,18 +165,24 @@ export function playRitual(
         hunterWeapon: weapon,
         huntedArmor: lineageArmor(hunted.lineage),
         obstacles: layObstacles(ritual.round, lengthS, rand, cfg),
+        hunterKit,
+        huntedKit,
       },
       cfg,
     );
     const judge = (
       who: Role,
-      tier: Parameters<typeof hunterBot.traceChance>[0],
+      tier: ObstacleTier,
+      _limit: number,
+      tolerance: number,
     ) =>
       rand() <
       (who === "hunter"
-        ? hunterBot.traceChance(tier, false)
-        : huntedBot.traceChance(tier, s.hunted.wounded));
+        ? hunterBot.traceChance(tier, false, tolerance)
+        : huntedBot.traceChance(tier, s.hunted.wounded, tolerance));
     let tracingS = 0;
+    let switches = 0;
+    let timeouts = 0;
     while (s.phase !== "over") {
       if (s.phase === "chase") {
         if (s.hunterTrace !== null || s.huntedTrace !== null)
@@ -144,13 +190,16 @@ export function playRitual(
         s = tickChase(s, SIM.dt, judge, cfg);
         continue;
       }
+      // D-52: each side presses its skill button at its first window of the round (sim policy).
+      s = useActive(useActive(s, "hunter"), "hunted");
+
       const hunterCtx = {
         role: "hunter" as const,
         round: ritual.round,
         mine: hunterPicks,
         theirs: huntedPicks,
-        myTells: hunterTells,
-        theirTells: huntedTells,
+        myLeans: hunterLeans,
+        theirLeans: huntedLeansSeen,
         huntedWounded: s.hunted.wounded,
         myWins: ritual.wins.hunter,
         theirWins: ritual.wins.hunted,
@@ -160,31 +209,58 @@ export function playRitual(
         round: ritual.round,
         mine: huntedPicks,
         theirs: hunterPicks,
-        myTells: huntedTells,
-        theirTells: hunterTells,
+        myLeans: huntedLeans,
+        theirLeans: hunterLeansSeen,
         huntedWounded: s.hunted.wounded,
         myWins: ritual.wins.hunted,
         theirWins: ritual.wins.hunter,
       };
-      // Tells show as the window opens; then both picks lock (D-51, D-76).
-      const ht = hunterBot.tell(hunterCtx);
-      const dt = huntedBot.tell(huntedCtx);
-      const hp = hunterBot.pick(hunterCtx, dt);
-      const dp = huntedBot.pick(huntedCtx, ht);
-      hunterPicks.push(hp);
-      huntedPicks.push(dp);
-      hunterTells.push(ht);
-      huntedTells.push(dt);
-      const r: { state: typeof s; outcome: PickOutcome } = resolveAttack(
-        s,
-        hp,
-        dp,
-        SIM.pickTimeS,
-        cfg,
-        // Each tell is that player's Angle Wheel lean (proposed rule; off unless cfg turns it on).
-        { hunter: ht, hunted: dt },
+      // Both leans show as the window opens (D-51); each reads the other's.
+      const hl = hunterBot.lean(hunterCtx);
+      const dl = huntedBot.lean(huntedCtx);
+      // Prophecy (Heretic, D-86): once per ritual, on a pick that can end the round, a fully clear read.
+      const prophecy = prophecyLeft > 0 && s.hunted.wounded;
+      if (prophecy) prophecyLeft--;
+      const hlSeen = readLean(
+        hl,
+        tellClarity(s, "hunted", prophecy, cfg),
+        rand,
       );
-      s = r.state;
+      const dlSeen = readLean(dl, tellClarity(s, "hunter", false, cfg), rand);
+
+      // Foresight shows the hunted a panel the hunter is not leaning toward.
+      const safe =
+        s.armed.hunted === "foresight" ? foresightReveal(hl, rand) : null;
+      let hp: Panel | null = hunterBot.pick(hunterCtx, hl, dlSeen, null);
+      let dp: Panel | null = huntedBot.pick(huntedCtx, dl, hlSeen, safe);
+
+      // A late switch away from your lean can run out the window (D-38).
+      if (hp !== hl) {
+        switches++;
+        if (rand() < SIM.switchFailChance) {
+          timeouts++;
+          hp = null;
+        }
+      }
+      if (dp !== dl) {
+        switches++;
+        if (rand() < SIM.switchFailChance) {
+          timeouts++;
+          dp = null;
+        }
+      }
+
+      // Histories hold what each side could see: final picks (shown after locking) and leans as read.
+      hunterPicks.push(hp ?? hl);
+      huntedPicks.push(dp ?? dl);
+      hunterLeans.push(hl);
+      huntedLeans.push(dl);
+      hunterLeansSeen.push(hlSeen);
+      huntedLeansSeen.push(dlSeen);
+      s = resolveAttack(s, hp, dp, SIM.pickTimeS, cfg, {
+        hunter: hl,
+        hunted: dl,
+      }).state;
     }
     const winner = s.winner as Role;
     rounds.push({
@@ -193,6 +269,8 @@ export function playRitual(
       winner,
       endedAtS: Math.min(s.t, lengthS),
       tracingS,
+      switches,
+      timeouts,
       stats: s.stats,
     });
     ritual = recordRoundWin(ritual, winner, cfg);

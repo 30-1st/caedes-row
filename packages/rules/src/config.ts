@@ -59,6 +59,14 @@ export interface RulesConfig {
    * who hits the way they lean keeps the hunted closer. Both 0 (off) until Khma approves the rule.
    */
   angleWheel: { leanDodgeBonusM: number; leanHitPullM: number };
+  tells: {
+    /**
+     * D-51: tells are always visible and brightest during the pick window. This is how clearly a
+     * player reads the other's lean at the window: the chance the lean shown is read correctly.
+     * Crackdown and Prophecy make it 1; Doubt makes the hunted's flicker. Starting value.
+     */
+    clarityAtWindow: number;
+  };
   combat: CombatConfig;
   obstacles: ObstacleConfig;
   economy: EconomyConfig;
@@ -192,6 +200,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
     startGapM: 13,
   },
   angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 0 },
+  // Run 05: 0.55 lets reading clearly beat luck (73% to 31%) without crushing new players (88% to 18% at 0.85).
+  tells: { clarityAtWindow: 0.55 },
   speeds: {
     hunterMps: 7,
     huntedMps: 6.5,

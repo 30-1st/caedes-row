@@ -117,6 +117,13 @@ out(
   `- Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, and the hunter waits ${C.pick.whiffCooldownS} s before the next attack window (D-100).`,
 );
 out(
+  `- Tells are always visible: the hunted sees the hunter's shadow stain, the hunter sees which way the hunted faces. As the window opens each player shows a lean, read correctly ${pct(C.tells.clarityAtWindow)} of the time (D-51, *starting value*). ` +
+    "A player may switch away from their lean before the picks lock, which is a feint; a switch that misses the window loses the pick (D-38). " +
+    (C.angleWheel.leanDodgeBonusM === 0 && C.angleWheel.leanHitPullM === 0
+      ? "There is no bonus for following your lean (D-104, proposed)."
+      : `Following your lean: a dodge lands ${C.angleWheel.leanDodgeBonusM} m farther, a hit keeps the hunted ${C.angleWheel.leanHitPullM} m closer (D-104, proposed).`),
+);
+out(
   `- A dodge should keep the hunted safe for about ${C.dodge.safetyTargetS} s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, ` +
     `or the time to close the gap the dodge opened (at base speeds, ${round2(dodgeGapForSafety(C.speeds.hunterMps, C.speeds.huntedMps))} m past range buys ${C.dodge.safetyTargetS} s). ` +
     "Close and mid weapons get their safety from distance; long weapons get it from the reload (A-03). Safety by weapon: " +
@@ -235,8 +242,15 @@ out(
   "The other 16 skills (2 per class) are drafted in production for Khma's approval (D-85).",
 );
 out();
+out(
+  "- Each active skill can be used once per round with the skill button (D-52, *starting value*). Interpretations pending Khma: Foresight shows one panel the hunter is not leaning toward; Prophecy is one fully clear read of the hunter's lean, once per ritual, on a pick that can end the round; Snare drops a net just ahead of where the hunted lands after a dodge.",
+);
 for (const l of LINEAGES)
   out(`- ${cap(l)} trait, ${TRAITS[l].name}: ${TRAITS[l].summary} (D-86).`);
+out(
+  `- Villain's bleed trail: after a Villain's hit the hunted runs ${pct(1 - (TRAITS.villain.effect.bleedSlowMultiplier ?? 1))} slower for ${TRAITS.villain.effect.bleedTrailS} s, and the trail shows on screen; Fever Sight makes it last longer (D-103). ` +
+    `As hunted, a hit taken slows the hunter ${pct(1 - (TRAITS.villain.effect.hitSlowsHunterMultiplier ?? 1))} for ${TRAITS.villain.effect.hitSlowsHunterS} s (A-02, *starting value*).`,
+);
 
 out();
 out("## 8. Diamonds");

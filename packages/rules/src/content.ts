@@ -242,7 +242,14 @@ export const TRAITS: Readonly<Record<Lineage, TraitDef>> = {
     name: "Plague Blood",
     summary:
       "As hunter, hits leave a bleed trail; as hunted, a hit taken slows the hunter for 1 s",
-    effect: { bleedTrailS: 3, hitSlowsHunterS: 1 },
+    // D-103: the bleed trail slows the bleeding hunted slightly (5% for 3 s) and shows on screen.
+    // A-02: as hunted, a hit taken slows the hunter for 1 s (20%, like a miss).
+    effect: {
+      bleedTrailS: 3,
+      bleedSlowMultiplier: 0.95,
+      hitSlowsHunterS: 1,
+      hitSlowsHunterMultiplier: 0.8,
+    },
   },
   executioner: {
     lineage: "executioner",

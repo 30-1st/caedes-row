@@ -92,6 +92,8 @@ export interface Summary {
   readonly huntedTraceFailsPerRound: number;
   /** Share of chase time with someone tracing, when no window can open. */
   readonly tracingSharePct: number;
+  /** Late switches that ran out the window, per round (D-38). */
+  readonly timeoutsPerRound: number;
 }
 
 export type Ladder = readonly { pair: string; upperWinPct: number }[];
@@ -220,6 +222,8 @@ export function summarize(records: readonly RitualRecord[]): Summary {
       rounds.reduce((a, r) => a + r.stats.hunterTraceFails, 0) / rounds.length,
     huntedTraceFailsPerRound:
       rounds.reduce((a, r) => a + r.stats.huntedTraceFails, 0) / rounds.length,
+    timeoutsPerRound:
+      rounds.reduce((a, r) => a + r.timeouts, 0) / rounds.length,
     tracingSharePct: pct(
       rounds.reduce((a, r) => a + r.tracingS, 0),
       rounds.reduce((a, r) => a + r.endedAtS, 0),
