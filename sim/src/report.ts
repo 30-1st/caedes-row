@@ -1,12 +1,14 @@
 // Caedes Row simulator: tournament and report against the D-73 pass lines. Created by Kymarli Fisher.
 import {
+  DEFAULT_CONFIG,
   LINEAGES,
   seededRandom,
   type ClassId,
   type Lineage,
+  type RulesConfig,
 } from "../../packages/rules/src/index";
 import { AI_LEVELS, BOT_STYLES, type AiLevel, type BotStyle } from "./bots";
-import { playRitual, type RitualRecord } from "./ritual";
+import { drawPair, playRitual, type RitualRecord } from "./ritual";
 
 /**
  * Every style meets every style, the same number of times, with player a and b alternating so the
@@ -16,6 +18,7 @@ export function runTournament(
   rituals: number,
   seed: number,
   styles: readonly BotStyle[] = BOT_STYLES,
+  cfg: RulesConfig = DEFAULT_CONFIG,
 ): RitualRecord[] {
   const rand = seededRandom(seed);
   const pairs: [BotStyle, BotStyle][] = [];
@@ -23,7 +26,7 @@ export function runTournament(
   const out: RitualRecord[] = [];
   for (let i = 0; i < rituals; i++) {
     const [x, y] = pairs[i % pairs.length] as [BotStyle, BotStyle];
-    out.push(playRitual(x, y, rand, i));
+    out.push(playRitual(x, y, rand, i, drawPair(rand), cfg));
   }
   return out;
 }
@@ -35,6 +38,7 @@ export function runTournament(
 export function runAiLadder(
   rituals: number,
   seed: number,
+  cfg: RulesConfig = DEFAULT_CONFIG,
 ): { pair: string; upperWinPct: number }[] {
   const rand = seededRandom(seed);
   const out: { pair: string; upperWinPct: number }[] = [];
@@ -49,6 +53,8 @@ export function runAiLadder(
         upperIsA ? lower : upper,
         rand,
         i,
+        drawPair(rand),
+        cfg,
       );
       const winnerStyle = r.winner === "hunter" ? r.hunterBot : r.huntedBot;
       if (winnerStyle === upper) won++;

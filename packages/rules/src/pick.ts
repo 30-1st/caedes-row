@@ -98,11 +98,22 @@ export interface AttackAftermath {
   readonly hunterMissSlow: boolean;
 }
 
-/** D-38, D-39, D-100, D-101: the aftermath of a resolved pick for a hunter using this weapon. */
+/** Whether each player's locked pick matched the lean their Angle Wheel showed (proposed rule). */
+export interface LeanFollowed {
+  readonly hunter: boolean;
+  readonly hunted: boolean;
+}
+export const NO_LEAN: LeanFollowed = { hunter: false, hunted: false };
+
+/**
+ * D-38, D-39, D-100, D-101: the aftermath of a resolved pick for a hunter using this weapon.
+ * With the proposed Angle Wheel rule on, following your own lean moves the gap (config angleWheel).
+ */
 export function afterAttack(
   outcome: PickOutcome,
   weapon: WeaponType,
   cfg: RulesConfig = DEFAULT_CONFIG,
+  lean: LeanFollowed = NO_LEAN,
 ): AttackAftermath {
   if (outcome === "whiff") {
     return {
@@ -113,9 +124,14 @@ export function afterAttack(
     };
   }
   const w = cfg.combat.weapons[weapon];
+  const aw = cfg.angleWheel;
+  let gapM = w.rangeM + w.dodgeGapBeyondRangeM;
+  if (outcome === "dodge" && lean.hunted) gapM += aw.leanDodgeBonusM;
+  if (outcome === "hit" && lean.hunter)
+    gapM = Math.max(w.rangeM, gapM - aw.leanHitPullM);
   return {
     heartLost: outcome === "hit",
-    gapM: w.rangeM + w.dodgeGapBeyondRangeM,
+    gapM,
     cooldownS: w.missStaggerS,
     hunterMissSlow: outcome === "dodge",
   };

@@ -26,7 +26,13 @@ import {
   tracingSpeedMultiplier,
   type Obstacle,
 } from "./obstacles";
-import { afterAttack, resolvePick, type Panel, type PickOutcome } from "./pick";
+import {
+  NO_LEAN,
+  afterAttack,
+  resolvePick,
+  type Panel,
+  type PickOutcome,
+} from "./pick";
 import type { Role } from "./timer";
 
 export interface RoundSetup {
@@ -298,6 +304,7 @@ export function tickChase(
  * players the weapon's gap apart and staggers the hunter; a whiff only starts the 2 s cooldown.
  * The dodge leap carries the hunted past any obstacle in that gap, which then lies between them.
  * `pickTimeS` is how long the window stayed open; it counts against the round clock.
+ * `leans` are the panels each Angle Wheel showed as the window opened (proposed rule, off by default).
  */
 export function resolveAttack(
   s: RoundState,
@@ -305,12 +312,26 @@ export function resolveAttack(
   huntedPick: Panel | null,
   pickTimeS: number,
   cfg: RulesConfig = DEFAULT_CONFIG,
+  leans: { hunter: Panel | null; hunted: Panel | null } = {
+    hunter: null,
+    hunted: null,
+  },
 ): { state: RoundState; outcome: PickOutcome } {
   if (s.phase !== "pick") {
     throw new Error("No attack window is open.");
   }
   const outcome = resolvePick(hunterPick, huntedPick);
-  const after = afterAttack(outcome, s.setup.hunterWeapon, cfg);
+  const after = afterAttack(
+    outcome,
+    s.setup.hunterWeapon,
+    cfg,
+    leans.hunter === null && leans.hunted === null
+      ? NO_LEAN
+      : {
+          hunter: hunterPick !== null && hunterPick === leans.hunter,
+          hunted: huntedPick !== null && huntedPick === leans.hunted,
+        },
+  );
   const stats = {
     ...s.stats,
     hits: s.stats.hits + (outcome === "hit" ? 1 : 0),

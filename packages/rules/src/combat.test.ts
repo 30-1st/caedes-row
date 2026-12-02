@@ -53,12 +53,12 @@ describe("armor by lineage (D-46)", () => {
 });
 
 describe("attack window conditions (D-41, D-89)", () => {
-  it("close: within 2 m and in range for 0.5 s; no clear line needed", () => {
+  it("close: within 2 m and in range for 0.3 s; no clear line needed", () => {
     expect(
       attackWindowOpen("close", { ...ready, distanceM: 2, clearLine: false }),
     ).toBe(true);
     expect(attackWindowOpen("close", { ...ready, distanceM: 2.1 })).toBe(false);
-    expect(attackWindowOpen("close", { ...ready, timeInRangeS: 0.4 })).toBe(
+    expect(attackWindowOpen("close", { ...ready, timeInRangeS: 0.2 })).toBe(
       false,
     );
   });

@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "rules:summary": "tsx scripts/rules-summary.ts",
-    "sim": "tsx sim/src/run.ts"
+    "sim": "tsx sim/src/run.ts",
+    "experiment": "tsx sim/src/experiment.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

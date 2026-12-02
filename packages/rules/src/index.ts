@@ -74,9 +74,11 @@ export {
   type TracePoint,
 } from "./obstacles";
 export {
+  NO_LEAN,
   PANELS,
   afterAttack,
   type AttackAftermath,
+  type LeanFollowed,
   dodgeGapForSafety,
   dodgeSafetySeconds,
   isPickInTime,

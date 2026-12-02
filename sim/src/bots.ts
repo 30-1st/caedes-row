@@ -158,6 +158,23 @@ function bestRead(
     : null;
 }
 
+/**
+ * Whether the opponent has been answering my Angle Wheel lean over the last 6 picks: as hunter they go
+ * where I lean (more than half the time, against 1 in 3 by chance); as hunted they avoid it (more than
+ * 85%, against 2 in 3 by chance). Needs at least 3 picks.
+ */
+function bitesOnMyLean(ctx: PickContext): boolean {
+  const from = Math.max(0, ctx.theirs.length - 6);
+  const n = ctx.theirs.length - from;
+  if (n < 3) return false;
+  let answered = 0;
+  for (let i = from; i < ctx.theirs.length; i++) {
+    const same = ctx.theirs[i] === ctx.myTells[i];
+    if (ctx.role === "hunted" ? same : !same) answered++;
+  }
+  return answered / n > (ctx.role === "hunted" ? 0.5 : 0.85);
+}
+
 /** A fresh bot for one ritual. Its habits are drawn per ritual from the seeded random source. */
 export function createBot(style: BotStyle, rand: () => number): Bot {
   const shift = style in AI_TRACE_SHIFT ? AI_TRACE_SHIFT[style as AiLevel] : 0;
@@ -173,38 +190,47 @@ export function createBot(style: BotStyle, rand: () => number): Bot {
       return { style, traceChance, tell: noiseTell, pick: () => uniform(rand) };
 
     case "patterned": {
-      // Leans on one favorite panel, 60% of the time.
+      // Leans on one favorite panel, 60% of the time, and its wheel always shows that favorite.
       const favorite = uniform(rand);
       return {
         style,
         traceChance,
-        tell: noiseTell,
+        tell: () => favorite,
         pick: () =>
           rand() < 0.6 ? favorite : pickFrom(others(favorite), rand),
       };
     }
 
     case "exploiting":
-      // Counts the opponent's picks this ritual and answers their habit.
+      // Counts the opponent's picks and tells this ritual and answers whichever has called them
+      // better; with no clear read it answers their habit.
       return {
         style,
         traceChance,
         tell: noiseTell,
         pick: (ctx, theirTell) =>
-          answer(ctx.role, habitModel(ctx, theirTell, rand), rand),
+          answer(
+            ctx.role,
+            bestRead([habitModel, tellModel], ctx, theirTell, rand) ??
+              habitModel(ctx, theirTell, rand),
+            rand,
+          ),
       };
 
     case "conditioning": {
-      // D-08: build a light habit (45% on one panel, enough to be the panel a reader expects), then
-      // break it on key picks: when a hit can end the round, or the ritual is at match point.
-      const habit = uniform(rand);
+      // D-08: condition, watch, then break. It shows an honest-looking wheel (following its own lean
+      // 60% of the time, which also earns the lean bonus) and watches whether the opponent has started
+      // answering its lean: a hunter going where it leans, or a hunted avoiding where it leans. Once they
+      // bite, it leans one way and picks another. It also breaks on key picks.
+      let lean: Panel = uniform(rand);
       return {
         style,
         traceChance,
-        tell: noiseTell,
+        tell: () => (lean = uniform(rand)),
         pick: (ctx) => {
-          if (isKeyPick(ctx)) return pickFrom(others(habit), rand);
-          return rand() < 0.45 ? habit : pickFrom(others(habit), rand);
+          if (bitesOnMyLean(ctx) || isKeyPick(ctx))
+            return pickFrom(others(lean), rand);
+          return rand() < 0.6 ? lean : pickFrom(others(lean), rand);
         },
       };
     }
@@ -269,17 +295,23 @@ export function createBot(style: BotStyle, rand: () => number): Bot {
 
     case "hard": {
       // D-48 Hard: sets up a pattern on purpose, then breaks it. Round 1 plays a clear habit as bait
-      // (65% on one panel) so a reader bites and becomes predictable. After that it answers whichever
-      // read of the opponent has worked best (their habit, their tell, or their read of Hard), and
-      // otherwise plays unreadable picks, breaking the old habit on key picks.
+      // (65% on one panel, shown honestly on its wheel) so a reader bites and becomes predictable.
+      // After that it answers whichever read of the opponent has worked best (their habit, their tell,
+      // or their read of Hard). With no confident read it follows its own lean half the time on ordinary
+      // picks, and on key picks it leans one way and picks another.
       const habit = uniform(rand);
+      let lean: Panel = habit;
       return {
         style,
         traceChance,
-        tell: noiseTell,
-        pick: (ctx, theirTell) => {
+        tell: (ctx) => {
           if (ctx.round === 1 && !ctx.huntedWounded)
-            return rand() < 0.65 ? habit : pickFrom(others(habit), rand);
+            lean = rand() < 0.65 ? habit : pickFrom(others(habit), rand);
+          else lean = uniform(rand);
+          return lean;
+        },
+        pick: (ctx, theirTell) => {
+          if (ctx.round === 1 && !ctx.huntedWounded) return lean;
           const read = bestRead(
             [habitModel, tellModel, counterModel],
             ctx,
@@ -290,7 +322,8 @@ export function createBot(style: BotStyle, rand: () => number): Bot {
             2,
           );
           if (read !== null) return answer(ctx.role, read, rand);
-          return isKeyPick(ctx) ? pickFrom(others(habit), rand) : uniform(rand);
+          if (isKeyPick(ctx)) return pickFrom(others(lean), rand);
+          return rand() < 0.5 ? lean : pickFrom(others(lean), rand);
         },
       };
     }
