@@ -46,13 +46,20 @@ export interface WindowCheck {
   readonly timeInRangeS: number;
   /** True when no obstacle stands between the two players. */
   readonly clearLine: boolean;
-  /** How long a long-weapon hunter has been aiming, in seconds. */
+  /**
+   * Seconds a long-weapon hunter has been aiming. Aiming starts by locking on while the hunted is within
+   * range; the aim then holds while the line stays clear, even as the hunted pulls away (D-89).
+   */
   readonly aimingS: number;
   /** True while the hunter is staggered after a miss and cannot attack (D-36). */
   readonly staggered: boolean;
 }
 
-/** D-41, D-89: whether the hunter's weapon conditions are met and the attack window may open. */
+/**
+ * D-41, D-89: whether the hunter's weapon conditions are met and the attack window may open.
+ * Close and mid weapons need the hunted within range now. A long weapon checks range at lock-on
+ * instead, so its window opens after 1 s of aim even if the slowed hunter lost a little ground.
+ */
 export function attackWindowOpen(
   weapon: WeaponType,
   c: WindowCheck,
@@ -60,10 +67,9 @@ export function attackWindowOpen(
 ): boolean {
   const w = cfg.combat.weapons[weapon];
   if (c.staggered) return false;
-  if (c.distanceM > w.rangeM) return false;
+  if (w.aimS > 0 ? c.aimingS < w.aimS : c.distanceM > w.rangeM) return false;
   if (c.timeInRangeS < w.dwellS) return false;
   if (w.needsClearLine && !c.clearLine) return false;
-  if (c.aimingS < w.aimS) return false;
   return true;
 }
 

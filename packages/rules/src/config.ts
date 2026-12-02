@@ -33,6 +33,10 @@ export interface RulesConfig {
     /** D-39: a successful dodge should keep the hunted out of attack range for about 10 s. */
     safetyTargetS: number;
   };
+  round: {
+    /** How far ahead of the hunter the hunted starts each round, in metres. Starting value, in no decision yet. */
+    startGapM: number;
+  };
   speeds: {
     /** D-44: hunter base speed in m/s. */
     hunterMps: number;
@@ -79,7 +83,7 @@ export interface WeaponStats {
   needsClearLine: boolean;
   /** D-89: long weapons need the hunter to slow and aim this long. */
   aimS: number;
-  /** D-36, A-03: after a miss, the hunter cannot attack for this long (long range: a reload). */
+  /** D-36, A-03, D-101: after an attack, hit or miss, the hunter cannot attack for this long (long range: a reload). */
   missStaggerS: number;
   /**
    * D-39, A-03: on a dodge, the hunted ends up this far beyond attack range.
@@ -118,6 +122,11 @@ export interface ObstacleConfig {
   traceToleranceNorm: number;
   /** D-42: both players slow down but keep moving while tracing. Starting value. */
   tracingSpeedMultiplier: number;
+  /**
+   * D-59: obstacle spacing on the path, in metres: a calm first half, then a dense second half.
+   * Starting values. Phase 5 replaces this with 4 designed configurations per map (D-58, D-59).
+   */
+  pacing: { calmSpacingM: number; denseSpacingM: number; jitter: number };
   /** D-55: tier odds in round 1 and in round 5; rounds between blend, so later rounds lean harder. Starting values. */
   tierWeightsFirstRound: Record<ObstacleTier, number>;
   tierWeightsLastRound: Record<ObstacleTier, number>;
@@ -170,6 +179,9 @@ export const DEFAULT_CONFIG: RulesConfig = {
   },
   dodge: {
     safetyTargetS: 10,
+  },
+  round: {
+    startGapM: 15,
   },
   speeds: {
     hunterMps: 7,
@@ -226,6 +238,7 @@ export const DEFAULT_CONFIG: RulesConfig = {
     },
     traceToleranceNorm: 0.12,
     tracingSpeedMultiplier: 0.6,
+    pacing: { calmSpacingM: 45, denseSpacingM: 25, jitter: 0.3 },
     tierWeightsFirstRound: { simple: 0.6, medium: 0.3, complex: 0.1 },
     tierWeightsLastRound: { simple: 0.2, medium: 0.4, complex: 0.4 },
   },

@@ -12,6 +12,7 @@ import {
   allowedRoles,
   dodgeGapForSafety,
   dodgeSafetySeconds,
+  secondsUntilInRange,
   huntedSpeed,
   lineageArmor,
   lineageWeaponTypes,
@@ -127,6 +128,11 @@ out(
       .join(", ") +
     ".",
 );
+out(
+  `- After any attack, hit or dodge, the hunter's weapon stagger applies and the players separate by the weapon's gap. A hit also costs a heart. ` +
+    `A wounded hunted is slower, so the same gap buys less time: about ${round2(secondsUntilInRange(C.combat.weapons.mid.dodgeGapBeyondRangeM, C.speeds.hunterMps, huntedSpeed(takeHit(startHuntedRound()))))} s after a mid-weapon hit. ` +
+    "There is no speed boost for the hunter after a hit (D-101).",
+);
 
 out();
 out("## 5. Weapons and the hunter");
@@ -144,7 +150,7 @@ for (const w of ["close", "mid", "long"] as WeaponType[]) {
   const cond = [
     s.dwellS > 0 ? `hunted in range ${s.dwellS} s` : null,
     s.needsClearLine ? "clear line" : null,
-    s.aimS > 0 ? `${s.aimS} s of aim` : null,
+    s.aimS > 0 ? `lock on in range, then ${s.aimS} s of aim` : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -166,7 +172,7 @@ out(
   `- After a miss: ${pct(1 - C.combat.missSlowMultiplier)} slower for ${C.combat.missSlowS} s (D-36).`,
 );
 out(
-  `- While aiming a long weapon: speed x${C.combat.aimSlowMultiplier} (D-89, *starting value*).`,
+  `- While aiming a long weapon: speed x${C.combat.aimSlowMultiplier} (D-89, *starting value*). The aim locks on within range and holds while the line stays clear, so the shot still fires as the hunted pulls a little away (D-89).`,
 );
 out(
   `- Failed obstacle: hunter at x${C.combat.hunterStumbleMultiplier} speed for ${C.combat.hunterStumbleS} s (D-36); ` +
@@ -178,6 +184,12 @@ out("## 6. Obstacles");
 out();
 out(
   "Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through its points, in order, before time runs out (D-03, D-10).",
+);
+out(
+  `- Each round the hunted starts ${C.round.startGapM} m ahead (*starting value*). Obstacles come about every ${C.obstacles.pacing.calmSpacingM} m in the calm first half and every ${C.obstacles.pacing.denseSpacingM} m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).`,
+);
+out(
+  "- An obstacle the hunted has passed and the hunter has not blocks the line for mid and long weapons (D-89). The pick window never opens during a trace.",
 );
 out();
 out("| Tier | Points | Time |");
