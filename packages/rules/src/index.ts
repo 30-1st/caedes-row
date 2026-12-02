@@ -17,6 +17,16 @@ export { nextRoundLength, type Role } from "./timer";
 export { createRitual, recordRoundWin, type RitualState } from "./ritual";
 export { seededRandom } from "./rng";
 export {
+  PANELS,
+  dodgeGapForSafety,
+  dodgeSafetySeconds,
+  isPickInTime,
+  resolvePick,
+  secondsUntilInRange,
+  type Panel,
+  type PickOutcome,
+} from "./pick";
+export {
   LINEAGES,
   allowedRoles,
   assignRoles,

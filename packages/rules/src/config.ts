@@ -23,6 +23,14 @@ export interface RulesConfig {
     /** D-31, D-33: no round is shorter than 30 s. */
     minRoundS: number;
   };
+  pick: {
+    /** D-93: both players have 2 s to pick a panel once the attack window opens. */
+    windowS: number;
+  };
+  dodge: {
+    /** D-39: a successful dodge should keep the hunted out of attack range for about 10 s. */
+    safetyTargetS: number;
+  };
   speeds: {
     /** D-44: hunter base speed in m/s. */
     hunterMps: number;
@@ -69,6 +77,12 @@ export const DEFAULT_CONFIG: RulesConfig = {
     huntedWinCutS: 8,
     huntedStreakBonus: 0.6,
     minRoundS: 30,
+  },
+  pick: {
+    windowS: 2,
+  },
+  dodge: {
+    safetyTargetS: 10,
   },
   speeds: {
     hunterMps: 7,
