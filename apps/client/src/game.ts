@@ -36,6 +36,9 @@ import {
 } from "../../../packages/rules/src/index";
 import { createBot, type AiLevel, type Bot } from "../../../sim/src/bots";
 import { kitFor, type Character } from "../../../sim/src/ritual";
+import { LOOK } from "./look";
+
+const LOOK_SLOWMO = LOOK.slowMotion;
 
 export interface PlayerChoice {
   readonly lineage: Lineage;
@@ -120,6 +123,14 @@ export class Game {
   flash: Flash | null = null;
   lastOutcome: PickOutcome | null = null;
   phaseLeftS = 0;
+  /**
+   * Slow motion as a strike comes (Khma, greybox playtest): the chase eases to a fraction of real speed
+   * as the hunter closes into range, stays slow through the pick and its result, then eases back.
+   * Presentation only: the rules clock just runs slower, and the 2 s pick stays 2 real seconds (D-93).
+   */
+  timeScale = 1;
+  /** Seconds of scaled time, for animation. */
+  visualTime = 0;
   private aiLean: Panel = "center";
   private aiPick: Panel | null = null;
   private readonly mine: Panel[] = [];
@@ -279,11 +290,28 @@ export class Game {
   liftPen(): void {}
 
   update(frameS: number): void {
+    const target = this.slowMoTarget();
+    const rate = target < this.timeScale ? 6 : 2.5;
+    this.timeScale +=
+      (target - this.timeScale) * (1 - Math.exp(-rate * frameS));
+    this.visualTime += frameS * this.timeScale;
     this.acc = Math.min(this.acc + frameS, 0.25);
     while (this.acc >= DT) {
       this.step(DT);
       this.acc -= DT;
     }
+  }
+
+  private slowMoTarget(): number {
+    const s = LOOK_SLOWMO;
+    if (this.phase === "pick" || this.phase === "result") return s.strike;
+    if (this.phase !== "chase") return 1;
+    const closing =
+      this.round.hunterStaggerLeftS <= 0 &&
+      this.round.hunterTrace === null &&
+      this.round.huntedTrace === null &&
+      this.gapM - this.rangeM < s.approachM;
+    return closing ? s.approach : 1;
   }
 
   private step(dt: number): void {
@@ -349,14 +377,19 @@ export class Game {
 
   private stepChase(dt: number): void {
     if (this.trace !== null) {
-      this.trace.elapsedS += dt;
+      this.trace.elapsedS += dt * this.timeScale;
       const mine =
         this.myRole === "hunter"
           ? this.round.hunterTrace
           : this.round.huntedTrace;
       if (mine === null) this.trace = null;
     }
-    this.round = tickChase(this.round, dt, this.judge, this.cfg);
+    this.round = tickChase(
+      this.round,
+      dt * this.timeScale,
+      this.judge,
+      this.cfg,
+    );
     if (this.round.phase === "pick") this.openWindow();
     else if (this.round.phase === "over") this.endRound();
   }

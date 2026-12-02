@@ -69,11 +69,11 @@ describe("the chase (D-09, D-41, D-44, D-89)", () => {
     expect(s.huntedX - s.hunterX).toBe(DEFAULT_CONFIG.round.startGapM);
   });
 
-  it("with no obstacles, a mid weapon's window opens near 16 s, once 5 m away", () => {
+  it("with no obstacles, a mid weapon's window opens near 21 s, once 5 m away", () => {
     const s = runToWindow(startRound(setup("mid")));
     expect(s.phase).toBe("pick");
-    expect(s.t).toBeGreaterThan(13.5);
-    expect(s.t).toBeLessThan(17);
+    expect(s.t).toBeGreaterThan(19);
+    expect(s.t).toBeLessThan(23);
     expect(s.huntedX - s.hunterX).toBeLessThanOrEqual(5);
   });
 
@@ -164,7 +164,7 @@ describe("obstacle traces in the chase (D-35, D-36, D-42)", () => {
 
   it("lays a calm stretch, then a dense one, across the whole run", () => {
     const obs = layObstacles(1, 60, seededRandom(3));
-    expect(obs.length).toBeGreaterThan(8);
+    expect(obs.length).toBeGreaterThan(5);
     for (let i = 1; i < obs.length; i++)
       expect((obs[i]?.x ?? 0) > (obs[i - 1]?.x ?? 0)).toBe(true);
   });

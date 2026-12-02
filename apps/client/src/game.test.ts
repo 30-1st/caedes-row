@@ -97,3 +97,23 @@ describe("greybox practice ritual (Phase 3)", () => {
     expect(t.done).toBe(true);
   });
 });
+
+describe("slow motion as a strike comes (presentation only)", () => {
+  it("eases toward slow motion by the pick, and the pick window still lasts 2 real seconds", () => {
+    const g = new Game(
+      { lineage: "executioner", classId: "chainbearer", level: "easy" },
+      seededRandom(21),
+    );
+    while (g.phase !== "pick") g.update(1 / 60);
+    for (let i = 0; i < 30; i++) g.update(1 / 60);
+    expect(g.timeScale).toBeLessThan(0.6);
+    // With no pick made, the window closes after about 2 s of real time (120 frames), not 2 s of slow time.
+    let frames = 30;
+    while (g.phase === "pick") {
+      g.update(1 / 60);
+      frames++;
+    }
+    expect(frames).toBeGreaterThan(115);
+    expect(frames).toBeLessThan(130);
+  });
+});

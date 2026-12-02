@@ -7,6 +7,7 @@ import type { Game } from "./game";
 import { LOOK } from "./look";
 
 const PANEL_X: Record<Panel, number> = { left: -1, center: 0, right: 1 };
+const RUNNER_X = 0.45;
 const TIER_COLOR = { simple: 0x6b7a5c, medium: 0x8a7a4c, complex: 0x8a4c4c };
 
 export class Scene {
@@ -23,6 +24,7 @@ export class Scene {
   private camT = 0.5;
   private readonly camPos = new THREE.Vector3(0, 8, -10);
   private readonly camLook = new THREE.Vector3();
+  private readonly camUp = new THREE.Vector3(0, 1, 0);
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({
@@ -72,7 +74,7 @@ export class Scene {
     this.scene.add(this.hunter, this.hunted);
 
     this.stain = new THREE.Mesh(
-      new THREE.CircleGeometry(0.45, 24),
+      new THREE.CircleGeometry(0.32, 24),
       new THREE.MeshBasicMaterial({
         color: 0x000000,
         transparent: true,
@@ -132,12 +134,19 @@ export class Scene {
   render(game: Game, frameS: number): void {
     this.syncObstacles(game);
     const r = game.round;
-    const t = performance.now() / 1000;
-    const bob = (phase: number) => Math.abs(Math.sin(t * 9 + phase)) * 0.08;
-    const hunterTracing = r.hunterTrace !== null;
-    const huntedTracing = r.huntedTrace !== null;
-    this.hunter.position.set(-0.6, hunterTracing ? 0 : bob(0), r.hunterX);
-    this.hunted.position.set(0.6, huntedTracing ? 0 : bob(1.3), r.huntedX);
+    const vt = game.visualTime;
+    const bob = (phase: number) => Math.abs(Math.sin(vt * 9 + phase)) * 0.08;
+    // Runners keep a little to either side of the centre line so neither hides the other.
+    this.hunter.position.set(
+      -RUNNER_X,
+      r.hunterTrace !== null ? 0 : bob(0),
+      r.hunterX,
+    );
+    this.hunted.position.set(
+      RUNNER_X,
+      r.huntedTrace !== null ? 0 : bob(1.3),
+      r.huntedX,
+    );
 
     // Tells (D-51): visible all the time, brighter as the hunter closes, strongest in the window.
     const gap = game.gapM;
@@ -153,9 +162,9 @@ export class Scene {
       game.myRole === "hunted" ? game.wheel : (game.pick?.theirLean ?? null);
     const stainLean = hunterLean ?? "center";
     this.stain.position.set(
-      -0.6 + PANEL_X[stainLean] * 0.9,
+      -RUNNER_X + PANEL_X[stainLean] * 0.6,
       0.02,
-      r.hunterX + 1.2,
+      r.hunterX + 0.7,
     );
     (this.stain.material as THREE.MeshBasicMaterial).opacity =
       0.25 + 0.55 * closeness * pickBoost;
@@ -165,45 +174,65 @@ export class Scene {
       game.pick &&
       game.myRole === "hunter" &&
       game.pick.flicker > 0 &&
-      Math.sin(t * 23) > 1 - game.pick.flicker * 2
+      Math.sin(vt * 23) > 1 - game.pick.flicker * 2
     )
       shown = lean === "left" ? "right" : "left";
-    this.headArrow.position.set(0.6, 1.95, r.huntedX - 0.05);
+    this.headArrow.position.set(RUNNER_X, 1.95, r.huntedX - 0.05);
     this.headArrow.rotation.set(Math.PI / 2, 0, -PANEL_X[shown] * 0.9);
     (this.headArrow.material as THREE.MeshBasicMaterial).opacity =
       0.3 + 0.7 * closeness * pickBoost;
 
-    // D-50: one camera gliding between Close Frontal and Sky Wide, driven by the gap, never cutting.
-    const far = game.rangeM + LOOK.camera.wideAtGapBeyondRangeM;
+    // D-106: one camera per player on its role's anchor track, always centred on the path, never cutting.
+    // Close anchor: right behind the hunter looking ahead, or right in front of the hunted looking back.
+    // Ceiling anchor: above the heads looking down the straight path, oriented the same way.
+    // The gap drives the glide; the strike pulls it to the close anchor; obstacles never move it.
+    const c = LOOK.camera;
+    const ahead = game.myRole === "hunter" ? 1 : -1;
+    const me = game.myRole === "hunter" ? r.hunterX : r.huntedX;
+    const span = Math.min(gap, c.maxFramedGapM);
     let target = THREE.MathUtils.clamp(
-      (gap - game.rangeM) / (far - game.rangeM),
+      (gap - game.rangeM - 1) / c.wideAtGapBeyondRangeM,
       0,
       1,
     );
     if (game.phase === "pick" || game.phase === "result") target = 0;
-    const smoothing = LOOK.reduceMotion
-      ? LOOK.camera.smoothing * 0.4
-      : LOOK.camera.smoothing;
+    if (LOOK.reduceMotion) target = 0.25 + target * 0.5;
+    const smoothing = LOOK.reduceMotion ? c.smoothing * 0.5 : c.smoothing;
     this.camT += (target - this.camT) * (1 - Math.exp(-smoothing * frameS));
-    const mid = (r.hunterX + r.huntedX) / 2;
-    const close = new THREE.Vector3(
-      1.6,
-      LOOK.camera.closeHeight,
-      r.huntedX + LOOK.camera.closeAhead,
-    );
-    const wide = new THREE.Vector3(
+    const t = this.camT;
+
+    const closePos = new THREE.Vector3(
       0,
-      LOOK.camera.wideHeight,
-      mid - LOOK.camera.wideBehind,
+      c.closeHeight,
+      me - ahead * c.closeBack,
     );
-    const wantPos = close.lerp(
-      wide,
-      LOOK.reduceMotion ? 0.3 + this.camT * 0.4 : this.camT,
+    const closeLook = new THREE.Vector3(
+      0,
+      c.closeLookHeight,
+      me + ahead * (span * c.closeLookShare + c.closeLookAhead),
     );
-    const wantLook = new THREE.Vector3(0, 1.1, mid);
-    this.camPos.lerp(wantPos, 1 - Math.exp(-smoothing * frameS));
-    this.camLook.lerp(wantLook, 1 - Math.exp(-smoothing * 1.5 * frameS));
+    // Ceiling: centred between the runners, high enough to hold both and the path around them, pitched
+    // steeply down from the player's side so both full bodies read and the facing never flips.
+    const mid = (r.hunterX + r.huntedX) / 2;
+    const ceilingHeight = Math.max(
+      c.ceilingMinHeight,
+      gap * c.ceilingPerGapM + c.ceilingBaseM,
+    );
+    const ceilingPos = new THREE.Vector3(
+      0,
+      ceilingHeight,
+      mid - ahead * ceilingHeight * c.ceilingSetBack,
+    );
+    const ceilingLook = new THREE.Vector3(0, 0.6, mid + ahead * c.ceilingLead);
+    const wantPos = closePos.lerp(ceilingPos, t);
+    const wantLook = closeLook.lerp(ceilingLook, t);
+    const up = new THREE.Vector3(0, 1, 0);
+    const follow = 1 - Math.exp(-smoothing * 2 * frameS);
+    this.camPos.lerp(wantPos, follow);
+    this.camLook.lerp(wantLook, follow);
+    this.camUp.lerp(up, follow).normalize();
     this.camera.position.copy(this.camPos);
+    this.camera.up.copy(this.camUp);
     this.camera.lookAt(this.camLook);
     this.renderer.render(this.scene, this.camera);
   }

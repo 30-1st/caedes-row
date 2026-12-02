@@ -156,8 +156,13 @@ export class Hud {
         : `Shikar · ${CLASSES[g.me.classId].name} vs ${g.level} AI`;
 
     // D-53: each role gets its own overlay, both driven by the camera's gap value.
+    // Panic beats like a heart that quickens as the hunter closes; Bloodrush builds steadily.
+    const now = performance.now() / 1000;
+    const bpm = 70 + 90 * pressure;
+    const beat = Math.pow(Math.max(0, Math.sin(now * Math.PI * (bpm / 60))), 6);
     const o = pressure * LOOK.overlays.maxOpacity;
-    this.panic.style.opacity = g.myRole === "hunted" ? String(o) : "0";
+    this.panic.style.opacity =
+      g.myRole === "hunted" ? String(Math.min(1, o * (0.7 + 0.5 * beat))) : "0";
     this.bloodrush.style.opacity = g.myRole === "hunter" ? String(o) : "0";
 
     PANELS.forEach((p, i) => {
@@ -224,22 +229,47 @@ export class Hud {
     const frac = Math.max(0, 1 - t.elapsedS / t.limitS);
     ctx.fillStyle = "#c9a227";
     ctx.fillRect(0, 0, w * frac, 6);
-    // The route: numbered points to pass in order.
-    const r = Math.max(14, Math.min(w, h) * 0.045);
-    t.points.forEach((p, i) => {
-      ctx.beginPath();
-      ctx.arc(p.x * w, p.y * h, r, 0, Math.PI * 2);
-      ctx.fillStyle = i === 0 ? "#e8e6e3" : "rgba(232,230,227,0.55)";
-      ctx.fill();
-      ctx.fillStyle = "#101014";
-      ctx.font = `${Math.round(r)}px system-ui`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(String(i + 1), p.x * w, p.y * h);
+    // The route as one line to trace along, start to finish (Khma: a line, not dots to connect).
+    const pts = t.points.map((p) => ({ x: p.x * w, y: p.y * h }));
+    const route = new Path2D();
+    pts.forEach((p, i) => {
+      if (i === 0) route.moveTo(p.x, p.y);
+      else {
+        const prev = pts[i - 1] as { x: number; y: number };
+        const mx = (prev.x + p.x) / 2;
+        route.bezierCurveTo(mx, prev.y, mx, p.y, p.x, p.y);
+      }
     });
-    ctx.strokeStyle = "#c9a227";
-    ctx.lineWidth = 5;
+    const band = Math.max(18, Math.min(w, h) * 0.09);
     ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(232,230,227,0.12)";
+    ctx.lineWidth = band;
+    ctx.stroke(route);
+    ctx.strokeStyle = "rgba(232,230,227,0.55)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 10]);
+    ctx.stroke(route);
+    ctx.setLineDash([]);
+    // Start and finish marks.
+    const first = pts[0];
+    const last = pts.at(-1);
+    if (first) {
+      ctx.fillStyle = "#e8e6e3";
+      ctx.beginPath();
+      ctx.arc(first.x, first.y, band * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (last) {
+      ctx.strokeStyle = "#e8e6e3";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(last.x, last.y, band * 0.32, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    // The player's line.
+    ctx.strokeStyle = "#c9a227";
+    ctx.lineWidth = 6;
     ctx.beginPath();
     t.drawn.forEach((p, i) =>
       i === 0 ? ctx.moveTo(p.x * w, p.y * h) : ctx.lineTo(p.x * w, p.y * h),
