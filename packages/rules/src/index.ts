@@ -7,3 +7,14 @@ export { DEFAULT_CONFIG, type RulesConfig } from "./config";
 export { nextRoundLength, type Role } from "./timer";
 export { createRitual, recordRoundWin, type RitualState } from "./ritual";
 export { seededRandom } from "./rng";
+export {
+  LINEAGES,
+  allowedRoles,
+  assignRoles,
+  canMatch,
+  isValidQueueEntry,
+  lockedRole,
+  type Lineage,
+  type QueueEntry,
+  type RoleAssignment,
+} from "./roles";
