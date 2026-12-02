@@ -4,6 +4,7 @@ import {
   gapAfterDodgeM,
   hunterSpeed,
   huntedStumbleMultiplier,
+  lineageArmor,
   lineageWeaponTypes,
   type WindowCheck,
 } from "./combat";
@@ -31,6 +32,15 @@ describe("weapons by lineage (D-46)", () => {
     expect(lineageWeaponTypes("villain")).toEqual(["mid", "long"]);
     expect(lineageWeaponTypes("vigilante")).toEqual(["close", "mid"]);
     expect(lineageWeaponTypes("heretic")).toEqual([]);
+  });
+});
+
+describe("armor by lineage (D-46)", () => {
+  it("Executioner heavy, Villain light, Vigilante medium, Heretic garb only", () => {
+    expect(lineageArmor("executioner")).toBe("heavy");
+    expect(lineageArmor("villain")).toBe("light");
+    expect(lineageArmor("vigilante")).toBe("medium");
+    expect(lineageArmor("heretic")).toBe("none");
   });
 });
 
