@@ -49,6 +49,7 @@ export interface RulesConfig {
   };
   combat: CombatConfig;
   obstacles: ObstacleConfig;
+  economy: EconomyConfig;
   /**
    * D-65: for the hunted, heavier armor softens the wounded slowdown but lowers base speed slightly.
    * Starting values, tuned in testing. Only Villain (light) and Vigilante (medium) are ever hunted in armor.
@@ -118,6 +119,31 @@ export interface ObstacleConfig {
   /** D-55: tier odds in round 1 and in round 5; rounds between blend, so later rounds lean harder. Starting values. */
   tierWeightsFirstRound: Record<ObstacleTier, number>;
   tierWeightsLastRound: Record<ObstacleTier, number>;
+}
+
+export interface EconomyConfig {
+  /** D-88, D-99: ranked earnings. D-87: practice pays nothing. */
+  earnings: {
+    rankedWin: number;
+    rankedLoss: number;
+    firstWinOfDay: number;
+    practice: number;
+  };
+  /** D-30, D-88, A-06: prices in diamonds. Skills: first free, then 200, 300, 400. */
+  prices: {
+    lineage: number;
+    skills: readonly number[];
+    class: number;
+    eyeColor: number;
+    hairColor: number;
+    tattoo: number;
+    hairStyle: number;
+    accessory: number;
+    outfit: number;
+    armorSet: number;
+  };
+  /** D-24, D-84: up to 2 characters per lineage; the second needs 3 skills on the first. */
+  roster: { charactersPerLineage: number; skillsForSecondCharacter: number };
 }
 
 /** D-46, D-65: armor weight classes. Heretics wear ritual garb, which counts as none. */
@@ -198,6 +224,22 @@ export const DEFAULT_CONFIG: RulesConfig = {
     tracingSpeedMultiplier: 0.6,
     tierWeightsFirstRound: { simple: 0.6, medium: 0.3, complex: 0.1 },
     tierWeightsLastRound: { simple: 0.2, medium: 0.4, complex: 0.4 },
+  },
+  economy: {
+    earnings: { rankedWin: 15, rankedLoss: 5, firstWinOfDay: 10, practice: 0 },
+    prices: {
+      lineage: 1500,
+      skills: [0, 200, 300, 400],
+      class: 0,
+      eyeColor: 0,
+      hairColor: 0,
+      tattoo: 50,
+      hairStyle: 100,
+      accessory: 150,
+      outfit: 300,
+      armorSet: 400,
+    },
+    roster: { charactersPerLineage: 2, skillsForSecondCharacter: 3 },
   },
   armor: {
     none: { baseSpeedPenalty: 0, woundedSlowdownReduction: 0 },
