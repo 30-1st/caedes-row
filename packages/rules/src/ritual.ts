@@ -1,9 +1,11 @@
 // Caedes Row shared rules. Created by Kymarli Fisher.
-import { DEFAULT_CONFIG, type RulesConfig } from "./config";
+import { DEFAULT_CONFIG, type RulesConfig, type WeaponType } from "./config";
+import { CLASSES, type ClassId } from "./content";
+import type { RoleAssignment } from "./roles";
 import { nextRoundLength, type Role } from "./timer";
 
 /**
- * The state of one ritual. Roles are fixed for the whole ritual (D-05),
+ * The state of one ritual. Roles are fixed for the whole ritual (D-98),
  * so scores are kept per role. State is never mutated; every step returns a new one.
  */
 export interface RitualState {
@@ -76,4 +78,35 @@ export function recordRoundWin(
     huntedStreak,
     winner: null,
   };
+}
+
+/** One step of the ritual opening (D-91). */
+export type OpeningStep =
+  | { readonly kind: "wheel" }
+  | {
+      readonly kind: "baptism";
+      readonly hunterId: string;
+      /** The life blessing: the weapon of the hunter's class (D-83, D-91). */
+      readonly weapon: WeaponType;
+    }
+  | { readonly kind: "round"; readonly round: 1 };
+
+/**
+ * D-91: the ritual opening. The probability wheel spins only when a coin toss decided the roles
+ * (D-32, D-98); then the hunter's baptism, where the hunter receives the life blessing (the weapon
+ * for their class); then round 1 starts.
+ */
+export function openingSequence(
+  roles: RoleAssignment,
+  hunterClass: ClassId,
+): OpeningStep[] {
+  const weapon = CLASSES[hunterClass].weapon;
+  if (weapon === null) {
+    throw new Error("A hunter's class must carry a weapon (D-46).");
+  }
+  return [
+    ...(roles.coinTossed ? [{ kind: "wheel" } as const] : []),
+    { kind: "baptism", hunterId: roles.hunter, weapon },
+    { kind: "round", round: 1 },
+  ];
 }

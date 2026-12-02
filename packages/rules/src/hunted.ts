@@ -70,7 +70,7 @@ export function huntedSpeed(
   return base * (1 - slowdown);
 }
 
-/** D-36: the wounded hunted gets less time on obstacle line traces. */
+/** D-36, D-55: the wounded hunted gets less time on obstacle line traces. */
 export function huntedTraceTime(
   baseTimeS: number,
   state: HuntedRoundState,

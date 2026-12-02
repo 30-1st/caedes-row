@@ -297,12 +297,14 @@ export function skillSlots(
 /**
  * D-84, D-52: a player brings 1 active and 1 passive into a ritual, both unlocked, both from the
  * character's class, and both for the role the character plays this ritual. Returns problems found.
+ * A slot may be empty (null): a new character owns only its free first skill (D-88), and the coin
+ * toss can give an either-role character the role it has no skills for yet (D-98).
  */
 export function validateLoadout(
   classId: ClassId,
   role: Role,
-  activeId: string,
-  passiveId: string,
+  activeId: string | null,
+  passiveId: string | null,
   unlockedSkillIds: readonly string[],
 ): string[] {
   const problems: string[] = [];
@@ -321,7 +323,7 @@ export function validateLoadout(
       problems.push(`${s.name} is not unlocked`);
     return problems.length;
   };
-  check(activeId, "active");
-  check(passiveId, "passive");
+  if (activeId !== null) check(activeId, "active");
+  if (passiveId !== null) check(passiveId, "passive");
   return problems;
 }
