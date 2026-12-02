@@ -61,12 +61,16 @@ export function huntedSpeed(
   state: HuntedRoundState,
   armor: ArmorTier = "none",
   cfg: RulesConfig = DEFAULT_CONFIG,
+  /** D-85: a skill that softens the wounded state (Brace) absorbs this share on top of armor. */
+  extraWoundedReduction = 0,
 ): number {
   const a = cfg.armor[armor];
   const base = cfg.speeds.huntedMps * (1 - a.baseSpeedPenalty);
   if (!state.wounded) return base;
   const slowdown =
-    (1 - cfg.hunted.woundedSpeedMultiplier) * (1 - a.woundedSlowdownReduction);
+    (1 - cfg.hunted.woundedSpeedMultiplier) *
+    (1 - a.woundedSlowdownReduction) *
+    (1 - extraWoundedReduction);
   return base * (1 - slowdown);
 }
 

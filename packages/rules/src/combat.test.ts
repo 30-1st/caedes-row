@@ -131,7 +131,7 @@ describe("hunter speed and penalties (D-36, D-44, D-89)", () => {
 describe("every weapon gives a dodge about 10 s of safety at base speeds (D-39, A-03)", () => {
   const { hunterMps, huntedMps } = DEFAULT_CONFIG.speeds;
   for (const w of ["close", "mid", "long"] as WeaponType[]) {
-    it(`${w}: safety lands within 10 s plus or minus 0.5 s`, () => {
+    it(`${w}: safety lands at about 10 s, within 1 s (D-39)`, () => {
       const stats = DEFAULT_CONFIG.combat.weapons[w];
       const safety = dodgeSafetySeconds(
         stats.dodgeGapBeyondRangeM,
@@ -141,7 +141,7 @@ describe("every weapon gives a dodge about 10 s of safety at base speeds (D-39, 
       );
       expect(
         Math.abs(safety - DEFAULT_CONFIG.dodge.safetyTargetS),
-      ).toBeLessThanOrEqual(0.5);
+      ).toBeLessThanOrEqual(1);
     });
   }
 

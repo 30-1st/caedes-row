@@ -34,6 +34,7 @@ import {
   type PickOutcome,
 } from "./pick";
 import type { Role } from "./timer";
+import { ACTIVE_USES_PER_ROUND, skillValue, traitValue, type Kit } from "./kit";
 
 export interface RoundSetup {
   /** Round number in the ritual, 1 to 5. */
@@ -43,6 +44,33 @@ export interface RoundSetup {
   /** D-65: armor matters only for the hunted. */
   readonly huntedArmor: ArmorTier;
   readonly obstacles: readonly Obstacle[];
+  /** D-52, D-84, D-86: each player's trait and the 1 active and 1 passive brought in. Optional. */
+  readonly hunterKit?: Kit;
+  readonly huntedKit?: Kit;
+  /** Active uses left this round, from activeUsesForRound. Defaults to once per round. */
+  readonly hunterActiveUses?: number;
+  readonly huntedActiveUses?: number;
+}
+
+/** Active skills armed and waiting for their moment, once per round each (starting value). */
+export interface SkillState {
+  readonly hunterActiveLeft: number;
+  readonly huntedActiveLeft: number;
+  /** Execution Mark: the next window opens from this much farther away. */
+  readonly rangeBonusM: number;
+  /** Drag: the next hit pulls the hunted closer. */
+  readonly dragArmed: boolean;
+  /** Miasma: the hunted's next trace gets less time. */
+  readonly miasmaArmed: boolean;
+  /** Snag: the hunted's next dodge gains less distance. */
+  readonly snagArmed: boolean;
+  /** Slip the Hook: a free reposition after the next dodge. */
+  readonly slipArmed: boolean;
+  /** Blood Price: the next lost heart triggers a speed burst. */
+  readonly bloodPriceArmed: boolean;
+  readonly burstLeftS: number;
+  /** Foresight: at the next window the hunted is shown one panel the hunter did not pick. */
+  readonly foresightArmed: boolean;
 }
 
 interface Trace {
@@ -79,6 +107,9 @@ export interface RoundState {
   /** Index of the next obstacle each player has not reached yet. */
   readonly hunterNext: number;
   readonly huntedNext: number;
+  /** The path's obstacles. Starts as the setup's; Netcaster's Snare can add one. */
+  readonly obstacles: readonly Obstacle[];
+  readonly skills: SkillState;
   /** "pick": the attack window is open and both picks are awaited (D-76, D-93). */
   readonly phase: "chase" | "pick" | "over";
   readonly winner: Role | null;
@@ -116,6 +147,23 @@ export function startRound(
     huntedTrace: null,
     hunterNext: 0,
     huntedNext: 0,
+    obstacles: setup.obstacles,
+    skills: {
+      hunterActiveLeft:
+        setup.hunterActiveUses ??
+        (setup.hunterKit?.active ? ACTIVE_USES_PER_ROUND : 0),
+      huntedActiveLeft:
+        setup.huntedActiveUses ??
+        (setup.huntedKit?.active ? ACTIVE_USES_PER_ROUND : 0),
+      rangeBonusM: 0,
+      dragArmed: false,
+      miasmaArmed: false,
+      snagArmed: false,
+      slipArmed: false,
+      bloodPriceArmed: false,
+      burstLeftS: 0,
+      foresightArmed: false,
+    },
     phase: "chase",
     winner: null,
     stats: {
@@ -162,10 +210,24 @@ export function tickChase(
       },
       cfg,
     ) * tracingSpeedMultiplier(s.hunterTrace !== null, cfg);
+  const { hunterKit, huntedKit } = setup;
+  let skills = s.skills;
+  // D-85 Blood Price: a short speed burst after losing a heart.
+  const burst =
+    skills.burstLeftS > 0
+      ? (skillValue(huntedKit, "blood-price", "burstMultiplier") ?? 1)
+      : 1;
   const vHunted =
-    huntedSpeed(s.hunted, setup.huntedArmor, cfg) *
+    huntedSpeed(
+      s.hunted,
+      setup.huntedArmor,
+      cfg,
+      // D-85 Brace: a softer wounded state.
+      skillValue(huntedKit, "brace", "woundedSlowdownReduction") ?? 0,
+    ) *
     huntedStumbleMultiplier(s.huntedStumbleLeftS, cfg) *
-    tracingSpeedMultiplier(s.huntedTrace !== null, cfg);
+    tracingSpeedMultiplier(s.huntedTrace !== null, cfg) *
+    burst;
   const huntedX = s.huntedX + vHunted * dt;
   const hunterX = Math.min(s.hunterX + vHunter * dt, huntedX);
 
@@ -181,7 +243,10 @@ export function tickChase(
     if (leftS > 0) hunterTrace = { ...hunterTrace, leftS };
     else {
       if (!hunterTrace.success) {
-        hunterStumble = cfg.combat.hunterStumbleS;
+        // D-86 Preservation: Executioner stumbles wear off faster.
+        hunterStumble =
+          cfg.combat.hunterStumbleS *
+          (traitValue(hunterKit, "stumbleDurationMultiplier") ?? 1);
         stats = { ...stats, hunterTraceFails: stats.hunterTraceFails + 1 };
       }
       hunterTrace = null;
@@ -201,15 +266,21 @@ export function tickChase(
             ...stats,
             huntedFailsForgiven: stats.huntedFailsForgiven + 1,
           };
-        else huntedStumble = cfg.combat.huntedStumbleS;
+        // D-85 Cut Loose: faster recovery from stumbles.
+        else
+          huntedStumble =
+            cfg.combat.huntedStumbleS *
+            (skillValue(huntedKit, "cut-loose", "stumbleDurationMultiplier") ??
+              1);
       }
       huntedTrace = null;
     }
   }
 
   // Reaching an obstacle starts its trace (D-03, D-10, D-40). One trace at a time per player.
+  const obstacles = s.obstacles;
   let hunterNext = s.hunterNext;
-  const nextForHunter = setup.obstacles[hunterNext];
+  const nextForHunter = obstacles[hunterNext];
   if (
     hunterTrace === null &&
     nextForHunter !== undefined &&
@@ -223,13 +294,18 @@ export function tickChase(
     hunterNext++;
   }
   let huntedNext = s.huntedNext;
-  const nextForHunted = setup.obstacles[huntedNext];
+  const nextForHunted = obstacles[huntedNext];
   if (
     huntedTrace === null &&
     nextForHunted !== undefined &&
     nextForHunted.x <= huntedX
   ) {
-    const limit = traceTimeLimitS(nextForHunted.tier, hunted.wounded, cfg);
+    let limit = traceTimeLimitS(nextForHunted.tier, hunted.wounded, cfg);
+    // D-85 Miasma: the hunted's next trace gets less time.
+    if (skills.miasmaArmed) {
+      limit *= skillValue(hunterKit, "miasma", "nextTraceTimeMultiplier") ?? 1;
+      skills = { ...skills, miasmaArmed: false };
+    }
     huntedTrace = {
       leftS: limit,
       success: judge("hunted", nextForHunted.tier, limit),
@@ -239,8 +315,14 @@ export function tickChase(
 
   // Attack window (D-41, D-89). An obstacle the hunted has passed and the hunter has not lies between them.
   const gap = huntedX - hunterX;
-  const inRange = gap <= weapon.rangeM;
-  const clearLine = hunterNext >= huntedNext;
+  // D-85 Execution Mark: this window opens from a little farther away.
+  const inRange = gap <= weapon.rangeM + skills.rangeBonusM;
+  // D-85 Iron Grip: a mid attack passes one obstacle between the players.
+  const passes =
+    setup.hunterWeapon === "mid"
+      ? (skillValue(hunterKit, "iron-grip", "obstaclesIgnored") ?? 0)
+      : 0;
+  const clearLine = hunterNext + passes >= huntedNext;
   const tracing = hunterTrace !== null || huntedTrace !== null;
   const staggerLeft = down(s.hunterStaggerLeftS, dt);
   const timeInRange = inRange ? s.hunterTimeInRangeS + dt : 0;
@@ -270,6 +352,7 @@ export function tickChase(
     huntedTrace,
     hunterNext,
     huntedNext,
+    skills: { ...skills, burstLeftS: down(skills.burstLeftS, dt) },
     stats,
   };
 
@@ -281,7 +364,7 @@ export function tickChase(
     attackWindowOpen(
       setup.hunterWeapon,
       {
-        distanceM: gap,
+        distanceM: gap - skills.rangeBonusM,
         timeInRangeS: timeInRange,
         clearLine,
         aimingS: aiming,
@@ -293,6 +376,7 @@ export function tickChase(
     ? {
         ...next,
         phase: "pick",
+        skills: { ...next.skills, rangeBonusM: 0 },
         stats: { ...stats, windows: stats.windows + 1 },
       }
     : next;
@@ -340,15 +424,64 @@ export function resolveAttack(
   };
   const hunted = after.heartLost ? takeHit(s.hunted) : s.hunted;
   const t = s.t + pickTimeS;
+
+  // Skills and traits that change the aftermath (D-85, D-86).
+  const { hunterKit, huntedKit } = s.setup;
+  const range = cfg.combat.weapons[s.setup.hunterWeapon].rangeM;
+  let gapM = after.gapM;
+  let cooldownS = after.cooldownS;
+  let missSlowLeftS = after.hunterMissSlow
+    ? cfg.combat.missSlowS
+    : s.hunterMissSlowLeftS;
+  let skills: SkillState = { ...s.skills, foresightArmed: false };
+  if (outcome === "dodge" && gapM !== null) {
+    // Relentless: a shorter miss stagger.
+    cooldownS *=
+      skillValue(hunterKit, "relentless", "missStaggerMultiplier") ?? 1;
+    // Snag: this dodge gains less distance.
+    if (skills.snagArmed) {
+      const mult = skillValue(hunterKit, "snag", "nextDodgeGapMultiplier") ?? 1;
+      gapM = range + (gapM - range) * mult;
+      skills = { ...skills, snagArmed: false };
+    }
+    // Slip the Hook: a free reposition after this dodge.
+    if (skills.slipArmed) {
+      gapM += skillValue(huntedKit, "slip-the-hook", "repositionM") ?? 0;
+      skills = { ...skills, slipArmed: false };
+    }
+  }
+  if (outcome === "hit" && gapM !== null) {
+    // Drag: the hit also pulls the hunted closer, never inside range.
+    if (skills.dragArmed) {
+      gapM = Math.max(
+        range,
+        gapM - (skillValue(hunterKit, "drag", "pullM") ?? 0),
+      );
+      skills = { ...skills, dragArmed: false };
+    }
+    // Plague Blood (Villain hunted, A-02): a hit taken slows the hunter.
+    missSlowLeftS = Math.max(
+      missSlowLeftS,
+      traitValue(huntedKit, "hitSlowsHunterS") ?? 0,
+    );
+    // Blood Price: losing a heart triggers a short speed burst.
+    if (skills.bloodPriceArmed) {
+      skills = {
+        ...skills,
+        bloodPriceArmed: false,
+        burstLeftS: skillValue(huntedKit, "blood-price", "burstS") ?? 0,
+      };
+    }
+  }
+
   const base: RoundState = {
     ...s,
     t,
     hunted,
     stats,
-    hunterStaggerLeftS: after.cooldownS,
-    hunterMissSlowLeftS: after.hunterMissSlow
-      ? cfg.combat.missSlowS
-      : s.hunterMissSlowLeftS,
+    skills,
+    hunterStaggerLeftS: cooldownS,
+    hunterMissSlowLeftS: missSlowLeftS,
     hunterAimingS: 0,
     hunterTimeInRangeS: 0,
     phase: "chase",
@@ -357,12 +490,12 @@ export function resolveAttack(
     return { state: { ...base, phase: "over", winner: "hunter" }, outcome };
   }
   let next = base;
-  if (after.gapM !== null) {
-    const huntedX = s.hunterX + after.gapM;
+  if (gapM !== null) {
+    const huntedX = s.hunterX + gapM;
     let huntedNext = s.huntedNext;
     while (
-      huntedNext < s.setup.obstacles.length &&
-      (s.setup.obstacles[huntedNext]?.x ?? Infinity) <= huntedX
+      huntedNext < s.obstacles.length &&
+      (s.obstacles[huntedNext]?.x ?? Infinity) <= huntedX
     )
       huntedNext++;
     next = {
@@ -376,4 +509,82 @@ export function resolveAttack(
     return { state: { ...next, phase: "over", winner: "hunted" }, outcome };
   }
   return { state: next, outcome };
+}
+
+/**
+ * Use the player's active skill, once per round (starting value). Most actives arm an effect that lands
+ * at its moment; Snare drops its net obstacle ahead of the hunted straight away. Crackdown changes
+ * nothing yet: what a brighter tell does is not defined (D-51, D-85). Returns the state unchanged when
+ * no use is left.
+ */
+export function useActive(
+  s: RoundState,
+  who: Role,
+  cfg: RulesConfig = DEFAULT_CONFIG,
+): RoundState {
+  if (s.phase === "over") return s;
+  const kit = who === "hunter" ? s.setup.hunterKit : s.setup.huntedKit;
+  const left =
+    who === "hunter" ? s.skills.hunterActiveLeft : s.skills.huntedActiveLeft;
+  if (!kit?.active || left <= 0) return s;
+  let skills: SkillState =
+    who === "hunter"
+      ? { ...s.skills, hunterActiveLeft: left - 1 }
+      : { ...s.skills, huntedActiveLeft: left - 1 };
+  let obstacles = s.obstacles;
+  switch (kit.active) {
+    case "execution-mark":
+      skills = {
+        ...skills,
+        rangeBonusM: skillValue(kit, "execution-mark", "rangeBonusM") ?? 0,
+      };
+      break;
+    case "drag":
+      skills = { ...skills, dragArmed: true };
+      break;
+    case "miasma":
+      skills = { ...skills, miasmaArmed: true };
+      break;
+    case "snag":
+      skills = { ...skills, snagArmed: true };
+      break;
+    case "slip-the-hook":
+      skills = { ...skills, slipArmed: true };
+      break;
+    case "blood-price":
+      skills = { ...skills, bloodPriceArmed: true };
+      break;
+    case "foresight":
+      skills = { ...skills, foresightArmed: true };
+      break;
+    case "snare": {
+      const x = s.huntedX + (skillValue(kit, "snare", "aheadM") ?? 0);
+      let i = s.huntedNext;
+      while (i < obstacles.length && (obstacles[i]?.x ?? Infinity) <= x) i++;
+      obstacles = [
+        ...obstacles.slice(0, i),
+        { x, tier: "simple" },
+        ...obstacles.slice(i),
+      ];
+      break;
+    }
+    default:
+      break;
+  }
+  void cfg;
+  return { ...s, skills, obstacles };
+}
+
+/**
+ * D-85 Foresight: rules out one panel by showing the hunted a panel the hunter did not pick.
+ * The server calls this after the hunter's pick locks and before the hunted's does.
+ */
+export function foresightPanel(
+  hunterPick: Panel | null,
+  rand: () => number,
+): Panel {
+  const safe = (["left", "center", "right"] as const).filter(
+    (p) => p !== hunterPick,
+  );
+  return safe[Math.floor(rand() * safe.length)] as Panel;
 }

@@ -7,13 +7,21 @@ import {
   canMatch,
   createRitual,
   DEFAULT_CONFIG,
+  SKILLS,
+  activeUsesForRound,
+  foresightPanel,
   layObstacles,
+  skillValue,
+  traceTimeLimitS,
+  traitValue,
+  useActive,
   lineageArmor,
   recordRoundWin,
   resolveAttack,
   startRound,
   tickChase,
   type ClassId,
+  type Kit,
   type Lineage,
   type Panel,
   type PickOutcome,
@@ -81,6 +89,30 @@ export function drawPair(rand: () => number): [Character, Character] {
   }
 }
 
+/** D-84: the 1 active and 1 passive a character brings for the role it plays (an empty slot is null). */
+export function kitFor(c: Character, role: Role): Kit {
+  const find = (kind: "active" | "passive") =>
+    SKILLS.find(
+      (s) => s.classId === c.classId && s.role === role && s.kind === kind,
+    )?.id ?? null;
+  return {
+    lineage: c.lineage,
+    active: find("active"),
+    passive: find("passive"),
+  };
+}
+
+/** Actives a bot uses as the round starts; the rest wait for their moment. */
+const USE_AT_START = new Set([
+  "execution-mark",
+  "drag",
+  "miasma",
+  "snag",
+  "slip-the-hook",
+  "blood-price",
+  "crackdown",
+]);
+
 /**
  * Play one ritual. Player a uses `styleA`, player b uses `styleB`; roles come from the role locks or
  * the coin toss (D-32, D-98). Deterministic for a given seed.
@@ -108,13 +140,22 @@ export function playRitual(
   const huntedBot = createBot(huntedStyle, rand);
   const weapon = CLASSES[hunter.classId].weapon;
   if (weapon === null) throw new Error("The hunter has no weapon.");
+  const hunterKit = kitFor(hunter, "hunter");
+  const huntedKit = kitFor(hunted, "hunted");
 
   const hunterPicks: Panel[] = [];
   const huntedPicks: Panel[] = [];
   const hunterTells: Panel[] = [];
   const huntedTells: Panel[] = [];
   const rounds: RoundRecord[] = [];
-  let ritual = createRitual(cfg);
+  let hunterUses = 0;
+  let huntedUses = 0;
+  // D-85 Third Wind (A-01): the back-to-back streak bonus rises for a Martyr hunted.
+  let ritual = createRitual(
+    cfg,
+    skillValue(huntedKit, "third-wind", "streakBonus") ??
+      cfg.timer.huntedStreakBonus,
+  );
 
   while (ritual.winner === null) {
     const lengthS = ritual.roundLengths.at(-1) as number;
@@ -125,22 +166,53 @@ export function playRitual(
         hunterWeapon: weapon,
         huntedArmor: lineageArmor(hunted.lineage),
         obstacles: layObstacles(ritual.round, lengthS, rand, cfg),
+        hunterKit,
+        huntedKit,
+        hunterActiveUses: activeUsesForRound(hunterKit, hunterUses),
+        huntedActiveUses: activeUsesForRound(huntedKit, huntedUses),
       },
       cfg,
     );
+    const startHunterLeft = s.skills.hunterActiveLeft;
+    const startHuntedLeft = s.skills.huntedActiveLeft;
+    if (hunterKit.active && USE_AT_START.has(hunterKit.active))
+      s = useActive(s, "hunter", cfg);
+    if (huntedKit.active && USE_AT_START.has(huntedKit.active))
+      s = useActive(s, "hunted", cfg);
+    // Simulator model of a trace: the bot's chance, with Road Sense (D-86) forgiving a quarter of
+    // the misses, and less time than usual (Miasma) raising the miss chance in proportion.
     const judge = (
       who: Role,
       tier: Parameters<typeof hunterBot.traceChance>[0],
-    ) =>
-      rand() <
-      (who === "hunter"
-        ? hunterBot.traceChance(tier, false)
-        : huntedBot.traceChance(tier, s.hunted.wounded));
+      timeLimitS: number,
+    ) => {
+      const wounded = who === "hunted" && s.hunted.wounded;
+      const k = who === "hunter" ? hunterKit : huntedKit;
+      const bot = who === "hunter" ? hunterBot : huntedBot;
+      let miss = 1 - bot.traceChance(tier, wounded);
+      miss *= 1 - (traitValue(k, "traceToleranceBonus") ?? 0);
+      const usual = traceTimeLimitS(tier, wounded, cfg);
+      if (timeLimitS < usual) miss = Math.min(1, (miss * usual) / timeLimitS);
+      return rand() >= miss;
+    };
     let tracingS = 0;
     while (s.phase !== "over") {
       if (s.phase === "chase") {
         if (s.hunterTrace !== null || s.huntedTrace !== null)
           tracingS += SIM.dt;
+        // Snare once the hunted is close; Foresight once a hit would end the round.
+        if (
+          hunterKit.active === "snare" &&
+          s.skills.hunterActiveLeft > 0 &&
+          s.huntedX - s.hunterX <= 10
+        )
+          s = useActive(s, "hunter", cfg);
+        if (
+          huntedKit.active === "foresight" &&
+          s.skills.huntedActiveLeft > 0 &&
+          s.hunted.wounded
+        )
+          s = useActive(s, "hunted", cfg);
         s = tickChase(s, SIM.dt, judge, cfg);
         continue;
       }
@@ -170,7 +242,10 @@ export function playRitual(
       const ht = hunterBot.tell(hunterCtx);
       const dt = huntedBot.tell(huntedCtx);
       const hp = hunterBot.pick(hunterCtx, dt);
-      const dp = huntedBot.pick(huntedCtx, ht);
+      // D-85 Foresight: shown a panel the hunter did not pick, the hunted takes it.
+      const dp = s.skills.foresightArmed
+        ? foresightPanel(hp, rand)
+        : huntedBot.pick(huntedCtx, ht);
       hunterPicks.push(hp);
       huntedPicks.push(dp);
       hunterTells.push(ht);
@@ -186,6 +261,8 @@ export function playRitual(
       );
       s = r.state;
     }
+    hunterUses += startHunterLeft - s.skills.hunterActiveLeft;
+    huntedUses += startHuntedLeft - s.skills.huntedActiveLeft;
     const winner = s.winner as Role;
     rounds.push({
       round: ritual.round,

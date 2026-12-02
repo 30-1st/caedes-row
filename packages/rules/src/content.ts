@@ -1,5 +1,6 @@
 // Caedes Row shared rules. Created by Kymarli Fisher.
-// Classes, skills and traits as data (D-83 to D-86). Effect numbers are starting values for testing,
+// Classes, skills and traits as data (D-83 to D-86). Effect numbers are starting values for testing
+// (tuning round 2, D-103: Execution Mark, Drag, Miasma, Foresight),
 // except where a decision fixed them (Third Wind 125%, A-01; Plague Blood 1 s slow, A-02).
 import type { WeaponType } from "./config";
 import { allowedRoles, type Lineage } from "./roles";
@@ -97,7 +98,7 @@ export const SKILLS: readonly SkillDef[] = [
     kind: "active",
     role: "hunter",
     summary: "The next attack window opens from a little farther away",
-    effect: { rangeBonusM: 0.5 },
+    effect: { rangeBonusM: 1.5 },
   },
   {
     id: "drag",
@@ -106,7 +107,7 @@ export const SKILLS: readonly SkillDef[] = [
     kind: "active",
     role: "hunter",
     summary: "A hit also pulls the hunted closer",
-    effect: { pullM: 1.5 },
+    effect: { pullM: 0.75 },
   },
   {
     id: "iron-grip",
@@ -124,7 +125,7 @@ export const SKILLS: readonly SkillDef[] = [
     kind: "active",
     role: "hunter",
     summary: "The hunted's next obstacle trace gets less time",
-    effect: { nextTraceTimeMultiplier: 0.8 },
+    effect: { nextTraceTimeMultiplier: 0.5 },
   },
   {
     id: "fever-sight",
@@ -178,7 +179,7 @@ export const SKILLS: readonly SkillDef[] = [
     kind: "active",
     role: "hunter",
     summary: "Drops a net obstacle ahead of the hunted",
-    effect: { obstaclesSpawned: 1 },
+    effect: { obstaclesSpawned: 1, aheadM: 6 },
   },
   {
     id: "cut-loose",
@@ -195,8 +196,8 @@ export const SKILLS: readonly SkillDef[] = [
     classId: "prophet",
     kind: "active",
     role: "hunted",
-    summary: "Rules out one panel, once per round",
-    effect: { panelsRuledOut: 1, usesPerRound: 1 },
+    summary: "Rules out one panel, once per ritual",
+    effect: { panelsRuledOut: 1, usesPerRitual: 1 },
   },
   {
     id: "doubt",

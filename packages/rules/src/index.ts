@@ -98,11 +98,22 @@ export {
   type RoleAssignment,
 } from "./roles";
 export {
+  foresightPanel,
   resolveAttack,
   startRound,
   tickChase,
+  useActive,
+  type SkillState,
   type RoundSetup,
   type RoundState,
   type RoundStats,
   type TraceJudge,
 } from "./round";
+export {
+  ACTIVE_USES_PER_ROUND,
+  activeUsesForRound,
+  hasPassive,
+  skillValue,
+  traitValue,
+  type Kit,
+} from "./kit";

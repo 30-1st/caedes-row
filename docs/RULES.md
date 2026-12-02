@@ -44,8 +44,8 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 - Same panel: hit, the hunted loses a heart. Different panel: dodge (D-39).
 - Hunted does not pick: counts as a hit. Hunter does not pick: counts as a miss (D-38).
 - Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, and the hunter waits 2 s before the next attack window (D-100).
-- A dodge should keep the hunted safe for about 10 s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, or the time to close the gap the dodge opened (at base speeds, 5 m past range buys 10 s). Close and mid weapons get their safety from distance; long weapons get it from the reload (A-03). Safety by weapon: close 10 s, mid 10 s, long 10 s.
-- After any attack, hit or dodge, the hunter's weapon stagger applies and the players separate by the weapon's gap. A hit also costs a heart. A wounded hunted is slower, so the same gap buys less time: about 4.35 s after a mid-weapon hit. There is no speed boost for the hunter after a hit (D-101).
+- A dodge should keep the hunted safe for about 10 s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, or the time to close the gap the dodge opened (at base speeds, 5 m past range buys 10 s). Close and mid weapons get their safety from distance; long weapons get it from the reload (A-03). Safety by weapon: close 10 s, mid 11 s, long 9 s.
+- After any attack, hit or dodge, the hunter's weapon stagger applies and the players separate by the weapon's gap. A hit also costs a heart. A wounded hunted is slower, so the same gap buys less time: about 4.78 s after a mid-weapon hit. There is no speed boost for the hunter after a hit (D-101).
 
 ## 5. Weapons and the hunter
 
@@ -54,8 +54,8 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 | Weapon | Range | Window opens when | Miss stagger | Dodge lands this far past range |
 |---|---|---|---|---|
 | Close | 2 m | hunted in range 0.3 s | 1.5 s | 5 m |
-| Mid | 5 m | clear line | 2 s | 5 m |
-| Long | 10 m | clear line, lock on in range, then 1 s of aim | 10 s | 2 m |
+| Mid | 5 m | clear line | 2 s | 5.5 m |
+| Long | 10 m | clear line, lock on in range, then 1 s of aim | 9 s | 2 m |
 
 - Villain: weapons mid and long; armor light (D-46).
 - Executioner: weapons close and mid; armor heavy (D-46).
@@ -69,7 +69,7 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 ## 6. Obstacles
 
 Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through its points, in order, before time runs out (D-03, D-10).
-- Each round the hunted starts 13 m ahead (*starting value*). Obstacles come about every 45 m in the calm first half and every 25 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
+- Each round the hunted starts 12.5 m ahead (*starting value*). Obstacles come about every 45 m in the calm first half and every 25 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
 - An obstacle the hunted has passed and the hunter has not blocks the line for mid and long weapons (D-89). The pick window never opens during a trace.
 
 | Tier | Points | Time |
@@ -85,7 +85,7 @@ Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through i
 
 ## 7. Classes, skills and traits
 
-Each player brings 1 unlocked active and 1 unlocked passive skill from their class, for the role they play (D-52, D-84). A slot may stay empty, since a new character owns only its free first skill. Skill numbers are starting values.
+Each player brings 1 unlocked active and 1 unlocked passive skill from their class, for the role they play (D-52, D-84). A slot may stay empty, since a new character owns only its free first skill. Each active can be used once per round (*starting value*), except Foresight, once per ritual. Skill numbers are starting values (D-85, D-103).
 
 | Class | Lineage | Weapon | Skill | Type | Role | Effect |
 |---|---|---|---|---|---|---|
@@ -101,7 +101,7 @@ Each player brings 1 unlocked active and 1 unlocked passive skill from their cla
 | Enforcer | Vigilante | Close | Brace | Passive | Hunted | Softer wounded state |
 | Netcaster | Vigilante | Mid | Snare | Active | Hunter | Drops a net obstacle ahead of the hunted |
 | Netcaster | Vigilante | Mid | Cut Loose | Passive | Hunted | Faster recovery from stumbles |
-| Prophet | Heretic | None | Foresight | Active | Hunted | Rules out one panel, once per round |
+| Prophet | Heretic | None | Foresight | Active | Hunted | Rules out one panel, once per ritual |
 | Prophet | Heretic | None | Doubt | Passive | Hunted | The head-angle tell flickers now and then, so the hunter reads it less reliably |
 | Martyr | Heretic | None | Third Wind | Passive | Hunted | Back-to-back streak bonus rises from 60% to 125% (A-01) |
 | Martyr | Heretic | None | Blood Price | Active | Hunted | Losing a heart triggers a short speed burst |

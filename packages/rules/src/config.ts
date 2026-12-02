@@ -188,8 +188,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
     safetyTargetS: 10,
   },
   round: {
-    // D-102 tuning round 1 (was 15 m): balances the roles at about 50%.
-    startGapM: 13,
+    // D-102 (15 m to 13 m) and D-103 (to 12.5 m) balance the roles at about 50%.
+    startGapM: 12.5,
   },
   angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 0 },
   speeds: {
@@ -220,14 +220,16 @@ export const DEFAULT_CONFIG: RulesConfig = {
         needsClearLine: true,
         aimS: 0,
         missStaggerS: 2,
-        dodgeGapBeyondRangeM: 5,
+        // D-103 tuning round 2 (was 5 m): mid classes led every run; 11 s of safety.
+        dodgeGapBeyondRangeM: 5.5,
       },
       long: {
         rangeM: 10,
         dwellS: 0,
         needsClearLine: true,
         aimS: 1,
-        missStaggerS: 10,
+        // D-103 tuning round 2 (was 10 s): long weapons trailed every run; 9 s of safety.
+        missStaggerS: 9,
         dodgeGapBeyondRangeM: 2,
       },
     },

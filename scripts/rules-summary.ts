@@ -219,7 +219,7 @@ out();
 out("## 7. Classes, skills and traits");
 out();
 out(
-  "Each player brings 1 unlocked active and 1 unlocked passive skill from their class, for the role they play (D-52, D-84). A slot may stay empty, since a new character owns only its free first skill. Skill numbers are starting values.",
+  "Each player brings 1 unlocked active and 1 unlocked passive skill from their class, for the role they play (D-52, D-84). A slot may stay empty, since a new character owns only its free first skill. Each active can be used once per round (*starting value*), except Foresight, once per ritual. Skill numbers are starting values (D-85, D-103).",
 );
 out();
 out("| Class | Lineage | Weapon | Skill | Type | Role | Effect |");
