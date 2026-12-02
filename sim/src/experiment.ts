@@ -3,6 +3,7 @@
 // Every variant is a patch on the shared config; nothing here changes the game's own values.
 import {
   DEFAULT_CONFIG,
+  SKILLS,
   type RulesConfig,
 } from "../../packages/rules/src/index";
 import { runAiLadder, runTournament, summarize } from "./report";
@@ -36,6 +37,30 @@ export interface Variant {
   readonly patch: Patch;
   /** Whether characters bring skills and traits (default on). */
   readonly skills?: boolean;
+  /** Skill effect numbers to try, by skill id. Restored after the variant runs. */
+  readonly skillPatch?: Record<string, Record<string, number>>;
+  /** Skills left out of every kit. */
+  readonly exclude?: readonly string[];
+}
+
+/** Apply skill effect overrides for one variant; returns a function that undoes them. */
+function patchSkills(
+  patch: Record<string, Record<string, number>> = {},
+): () => void {
+  const saved: [Record<string, number>, Record<string, number>][] = [];
+  for (const [id, values] of Object.entries(patch)) {
+    const skill = SKILLS.find((x) => x.id === id);
+    if (!skill) throw new Error(`Unknown skill ${id}`);
+    const effect = skill.effect as Record<string, number>;
+    saved.push([effect, { ...effect }]);
+    Object.assign(effect, values);
+  }
+  return () => {
+    for (const [effect, before] of saved) {
+      for (const k of Object.keys(effect)) delete effect[k];
+      Object.assign(effect, before);
+    }
+  };
 }
 
 export const VARIANTS: readonly Variant[] = [
@@ -69,6 +94,8 @@ export function compare(
   for (const v of variants) {
     const cfg = patchConfig(DEFAULT_CONFIG, v.patch);
     SIM.skills = v.skills ?? true;
+    const restore = patchSkills(v.skillPatch);
+    SIM.excludeSkills = [...(v.exclude ?? [])];
     const s = summarize(runTournament(rituals, seed, undefined, cfg));
     const worst = Object.entries(s.lineageWinPct).sort(
       (a, b) => Math.abs(b[1] - 50) - Math.abs(a[1] - 50),
@@ -88,8 +115,10 @@ export function compare(
         `${s.styleWinPct.conditioning.toFixed(1)}% vs ${s.styleWinPct.random.toFixed(1)}% | ` +
         `${s.styleWinPct.exploiting.toFixed(1)}% | ${s.timeoutsPerRound.toFixed(2)} | ${ladder} |`,
     );
+    restore();
   }
   SIM.skills = true;
+  SIM.excludeSkills = [];
   return rows.join("\n");
 }
 

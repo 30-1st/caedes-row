@@ -111,7 +111,7 @@ describe("resolving the window (D-38, D-90, D-101)", () => {
     const { state, outcome } = resolveAttack(s, "left", "left", 1);
     expect(outcome).toBe("hit");
     expect(state.hunted.hearts).toBe(1);
-    expect(state.huntedX - state.hunterX).toBeCloseTo(10);
+    expect(state.huntedX - state.hunterX).toBeCloseTo(10.5);
     expect(state.hunterStaggerLeftS).toBe(2);
     expect(state.hunterMissSlowLeftS).toBe(0);
   });
@@ -215,22 +215,22 @@ describe("Angle Wheel lean (proposed, off by default)", () => {
         hunter: false,
         hunted: true,
       }).gapM,
-    ).toBe(10);
+    ).toBe(10.5);
   });
 
   it("a hunted who dodges the way they lean lands farther away", () => {
     expect(
       afterAttack("dodge", "mid", on, { hunter: false, hunted: true }).gapM,
-    ).toBe(12);
+    ).toBe(12.5);
     expect(
       afterAttack("dodge", "mid", on, { hunter: false, hunted: false }).gapM,
-    ).toBe(10);
+    ).toBe(10.5);
   });
 
   it("a hunter who hits the way they lean keeps the hunted closer, never inside range", () => {
     expect(
       afterAttack("hit", "mid", on, { hunter: true, hunted: false }).gapM,
-    ).toBe(8);
+    ).toBe(8.5);
     expect(
       afterAttack(
         "hit",
@@ -248,6 +248,6 @@ describe("Angle Wheel lean (proposed, off by default)", () => {
       hunter: "center",
       hunted: "right",
     });
-    expect(state.huntedX - state.hunterX).toBeCloseTo(12);
+    expect(state.huntedX - state.hunterX).toBeCloseTo(12.5);
   });
 });

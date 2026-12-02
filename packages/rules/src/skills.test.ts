@@ -11,6 +11,7 @@ import {
   useActive,
   type RoundState,
 } from "./round";
+import { SKILLS } from "./content";
 import { foresightReveal, kitEffects, type Kit } from "./skills";
 
 const DT = 0.05;
@@ -52,11 +53,11 @@ describe("active skills (D-52, D-84; once per round is a starting value)", () =>
     expect(again.armed.hunter).toBeNull();
   });
 
-  it("Drag: a hit pulls the hunted 1.5 m closer", () => {
+  it("Drag: a hit pulls the hunted 0.75 m closer", () => {
     const w = toWindow(
       useActive(round("mid", kit("executioner", "drag")), "hunter"),
     );
-    expect(gapOf(resolveAttack(w, "left", "left", 1).state)).toBeCloseTo(8.5);
+    expect(gapOf(resolveAttack(w, "left", "left", 1).state)).toBeCloseTo(9.75);
   });
 
   it("Snag: the next dodge gains less distance", () => {
@@ -64,7 +65,7 @@ describe("active skills (D-52, D-84; once per round is a starting value)", () =>
       useActive(round("mid", kit("villain", "snag")), "hunter"),
     );
     expect(gapOf(resolveAttack(w, "left", "right", 1).state)).toBeCloseTo(
-      5 + 5 * 0.7,
+      5 + 5.5 * 0.7,
     );
   });
 
@@ -75,7 +76,7 @@ describe("active skills (D-52, D-84; once per round is a starting value)", () =>
         "hunted",
       ),
     );
-    expect(gapOf(resolveAttack(w, "left", "right", 1).state)).toBeCloseTo(11);
+    expect(gapOf(resolveAttack(w, "left", "right", 1).state)).toBeCloseTo(11.5);
   });
 
   it("Snare: a net obstacle lands ahead of the hunted after a dodge", () => {
@@ -117,7 +118,7 @@ describe("active skills (D-52, D-84; once per round is a starting value)", () =>
       ),
     );
     const after = resolveAttack(w, "left", "left", 1).state;
-    expect(after.huntedBurstLeftS).toBe(2);
+    expect(after.huntedBurstLeftS).toBe(3);
   });
 
   it("Crackdown: the hunted's tell is fully clear to the hunter for 5 s", () => {
@@ -254,5 +255,24 @@ describe("passives and traits (D-84, D-86, D-103, A-02)", () => {
     const s = round("mid");
     expect(tellClarity(s, "hunted", true)).toBe(1);
     expect(tellClarity(s, "hunted")).toBe(DEFAULT_CONFIG.tells.clarityAtWindow);
+  });
+});
+
+describe("per-ritual caps", () => {
+  it("an active with usesPerRitual stops arming once the ritual's uses are spent", () => {
+    const s = round("mid", undefined, kit("heretic", "foresight"));
+    const effect = SKILLS.find((x) => x.id === "foresight")?.effect as Record<
+      string,
+      number
+    >;
+    const before = { ...effect };
+    effect.usesPerRitual = 1;
+    try {
+      expect(useActive(s, "hunted", 0).armed.hunted).toBe("foresight");
+      expect(useActive(s, "hunted", 1).armed.hunted).toBeNull();
+    } finally {
+      delete effect.usesPerRitual;
+      Object.assign(effect, before);
+    }
   });
 });

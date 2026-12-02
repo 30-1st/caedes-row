@@ -40,6 +40,8 @@ export const SIM = {
   switchFailChance: 0.1,
   /** Whether characters bring their skills and traits (run 05 compares both). */
   skills: true,
+  /** Skill ids left out of every kit, to measure what each skill is worth. */
+  excludeSkills: [] as string[],
 };
 
 export interface Character {
@@ -103,9 +105,12 @@ export function kitFor(c: Character, role: Role): Kit {
   return {
     lineage: c.lineage,
     skills: SIM.skills
-      ? SKILLS.filter((s) => s.classId === c.classId && s.role === role).map(
-          (s) => s.id,
-        )
+      ? SKILLS.filter(
+          (s) =>
+            s.classId === c.classId &&
+            s.role === role &&
+            !SIM.excludeSkills.includes(s.id),
+        ).map((s) => s.id)
       : [],
   };
 }
@@ -154,6 +159,7 @@ export function playRitual(
   const huntedLeansSeen: Panel[] = [];
   const rounds: RoundRecord[] = [];
   let prophecyLeft = hunted.lineage === "heretic" && SIM.skills ? 1 : 0;
+  const activesUsed = { hunter: 0, hunted: 0 };
   let ritual = createRitual(cfg, streakBonus ?? cfg.timer.huntedStreakBonus);
 
   while (ritual.winner === null) {
@@ -191,7 +197,14 @@ export function playRitual(
         continue;
       }
       // D-52: each side presses its skill button at its first window of the round (sim policy).
-      s = useActive(useActive(s, "hunter"), "hunted");
+      const before = s.activeUsed;
+      s = useActive(
+        useActive(s, "hunter", activesUsed.hunter),
+        "hunted",
+        activesUsed.hunted,
+      );
+      if (s.activeUsed.hunter && !before.hunter) activesUsed.hunter++;
+      if (s.activeUsed.hunted && !before.hunted) activesUsed.hunted++;
 
       const hunterCtx = {
         role: "hunter" as const,

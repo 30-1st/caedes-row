@@ -112,6 +112,7 @@ export {
   activeEffect,
   foresightReveal,
   kitEffects,
+  usesPerRitual,
   type Kit,
   type KitEffects,
 } from "./skills";
