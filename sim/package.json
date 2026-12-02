@@ -1,0 +1,7 @@
+{
+  "name": "@caedes/sim",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Caedes Row headless simulator, created by Kymarli Fisher (D-16)."
+}
