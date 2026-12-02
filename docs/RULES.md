@@ -2,7 +2,7 @@
 
 Caedes Row is the original work of Kymarli "Khma" Fisher.
 
-This rulebook is generated from the shared rules code (`packages/rules`) by `npm run rules:summary`. Do not edit it by hand. Numbers marked *starting value* are set for the testing phase to tune; everything else comes from a locked decision (D-numbers refer to the Caedes Row Decision Tree).
+This rulebook is generated from the shared rules code (`packages/rules`) by `npm run rules:summary`. Do not edit it by hand. D-numbers refer to the Caedes Row Decision Tree. Every number here is a starting value the testing phase tunes against the D-73 pass lines. Unmarked numbers are written in a locked decision; numbers marked *starting value* were picked for testing and are in no decision yet.
 
 ## 1. The ritual
 
@@ -40,10 +40,10 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 ## 4. The pick window and dodging
 
 - When the attack window opens, both players pick left, center or right within 2 s. Picks are locked before either is shown (D-76, D-93).
-- Same panel: hit, the hunted loses a heart. Different panel: dodge (design doc).
+- Same panel: hit, the hunted loses a heart. Different panel: dodge (D-39).
 - Hunted does not pick: counts as a hit. Hunter does not pick: counts as a miss (D-38).
 - Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, the hunter's attack cooldown applies (D-100).
-- A dodge should keep the hunted safe for about 10 s (D-39). At base speeds that is 5 m beyond attack range, or a long enough miss stagger. Safety is whichever lasts longer (A-03).
+- A dodge should keep the hunted safe for about 10 s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, or the time to close the gap the dodge opened (at base speeds, 5 m past range buys 10 s). Close and mid weapons get their safety from distance; long weapons get it from the reload (A-03). Safety by weapon: close 10 s, mid 10 s, long 10 s.
 
 ## 5. Weapons and the hunter
 
@@ -51,7 +51,7 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 
 | Weapon | Range | Window opens when | Miss stagger | Dodge lands this far past range |
 |---|---|---|---|---|
-| Close | 2 m | hunted in range 0.5 s | 2 s | 5 m |
+| Close | 2 m | hunted in range 0.5 s | 1.5 s | 5 m |
 | Mid | 5 m | clear line | 2 s | 5 m |
 | Long | 10 m | clear line, 1 s of aim | 10 s | 2 m |
 
@@ -112,6 +112,6 @@ The other 16 skills (2 per class) are drafted in production for Khma's approval 
 ## 8. Diamonds
 
 - Ranked: +15 per win, +5 per loss, +10 for the first win of the day. Practice against the AI pays 0 (D-87, D-88, D-99). Diamonds are never sold (D-12).
-- New lineage: 1500. Skills: 0, 200, 300, 400. Classes: free (D-30, D-88, A-06).
-- Cosmetics: eye and hair color free, tattoos 50, hair styles 100, accessories 150, outfits 300, armor sets 400.
-- Up to 2 characters per lineage; the second needs 3 skills unlocked on the first (D-24, D-84).
+- New lineage: 1500. Skills: first one free, then 200, 300, 400. Classes: free (D-30, D-88, A-06).
+- Cosmetics: eye and hair color free, tattoos 50 each, hair styles 100 each, accessories 150 each, outfits 300 each, armor sets 400 each (D-88).
+- Up to 2 characters per lineage; the second needs 3 skills unlocked on the first. The second character is free and takes the lineage's other class; a class is permanent once picked (D-24, D-29, D-84).

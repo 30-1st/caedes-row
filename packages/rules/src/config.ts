@@ -185,7 +185,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
         dwellS: 0.5,
         needsClearLine: false,
         aimS: 0,
-        missStaggerS: 2,
+        // Weapons table: close has the shortest miss stagger.
+        missStaggerS: 1.5,
         dodgeGapBeyondRangeM: 5,
       },
       mid: {

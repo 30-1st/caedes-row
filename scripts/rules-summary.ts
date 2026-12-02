@@ -11,6 +11,7 @@ import {
   TRAITS,
   allowedRoles,
   dodgeGapForSafety,
+  dodgeSafetySeconds,
   huntedSpeed,
   lineageArmor,
   lineageWeaponTypes,
@@ -33,8 +34,9 @@ out('Caedes Row is the original work of Kymarli "Khma" Fisher.');
 out();
 out(
   "This rulebook is generated from the shared rules code (`packages/rules`) by `npm run rules:summary`. " +
-    "Do not edit it by hand. Numbers marked *starting value* are set for the testing phase to tune; " +
-    "everything else comes from a locked decision (D-numbers refer to the Caedes Row Decision Tree).",
+    "Do not edit it by hand. D-numbers refer to the Caedes Row Decision Tree. " +
+    "Every number here is a starting value the testing phase tunes against the D-73 pass lines. " +
+    "Unmarked numbers are written in a locked decision; numbers marked *starting value* were picked for testing and are in no decision yet.",
 );
 
 out();
@@ -102,7 +104,7 @@ out(
   `- When the attack window opens, both players pick left, center or right within ${C.pick.windowS} s. Picks are locked before either is shown (D-76, D-93).`,
 );
 out(
-  "- Same panel: hit, the hunted loses a heart. Different panel: dodge (design doc).",
+  "- Same panel: hit, the hunted loses a heart. Different panel: dodge (D-39).",
 );
 out(
   "- Hunted does not pick: counts as a hit. Hunter does not pick: counts as a miss (D-38).",
@@ -111,8 +113,16 @@ out(
   "- Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, the hunter's attack cooldown applies (D-100).",
 );
 out(
-  `- A dodge should keep the hunted safe for about ${C.dodge.safetyTargetS} s (D-39). At base speeds that is ${round2(dodgeGapForSafety(C.speeds.hunterMps, C.speeds.huntedMps))} m beyond attack range, ` +
-    "or a long enough miss stagger. Safety is whichever lasts longer (A-03).",
+  `- A dodge should keep the hunted safe for about ${C.dodge.safetyTargetS} s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, ` +
+    `or the time to close the gap the dodge opened (at base speeds, ${round2(dodgeGapForSafety(C.speeds.hunterMps, C.speeds.huntedMps))} m past range buys ${C.dodge.safetyTargetS} s). ` +
+    "Close and mid weapons get their safety from distance; long weapons get it from the reload (A-03). Safety by weapon: " +
+    (["close", "mid", "long"] as const)
+      .map((w) => {
+        const x = C.combat.weapons[w];
+        return `${w} ${round2(dodgeSafetySeconds(x.dodgeGapBeyondRangeM, x.missStaggerS, C.speeds.hunterMps, C.speeds.huntedMps))} s`;
+      })
+      .join(", ") +
+    ".",
 );
 
 out();
@@ -222,14 +232,14 @@ out(
     `Practice against the AI pays ${e.earnings.practice} (D-87, D-88, D-99). Diamonds are never sold (D-12).`,
 );
 out(
-  `- New lineage: ${e.prices.lineage}. Skills: ${e.prices.skills.join(", ")}. Classes: free (D-30, D-88, A-06).`,
+  `- New lineage: ${e.prices.lineage}. Skills: first one free, then ${e.prices.skills.slice(1).join(", ")}. Classes: free (D-30, D-88, A-06).`,
 );
 out(
-  `- Cosmetics: eye and hair color free, tattoos ${e.prices.tattoo}, hair styles ${e.prices.hairStyle}, accessories ${e.prices.accessory}, ` +
-    `outfits ${e.prices.outfit}, armor sets ${e.prices.armorSet}.`,
+  `- Cosmetics: eye and hair color free, tattoos ${e.prices.tattoo} each, hair styles ${e.prices.hairStyle} each, accessories ${e.prices.accessory} each, ` +
+    `outfits ${e.prices.outfit} each, armor sets ${e.prices.armorSet} each (D-88).`,
 );
 out(
-  `- Up to ${e.roster.charactersPerLineage} characters per lineage; the second needs ${e.roster.skillsForSecondCharacter} skills unlocked on the first (D-24, D-84).`,
+  `- Up to ${e.roster.charactersPerLineage} characters per lineage; the second needs ${e.roster.skillsForSecondCharacter} skills unlocked on the first. The second character is free and takes the lineage's other class; a class is permanent once picked (D-24, D-29, D-84).`,
 );
 
 writeFileSync(

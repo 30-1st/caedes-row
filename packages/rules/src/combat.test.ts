@@ -35,6 +35,14 @@ describe("weapons by lineage (D-46)", () => {
   });
 });
 
+describe("miss staggers (Decision Tree weapons table)", () => {
+  it("close has the shortest miss stagger and long the longest", () => {
+    const w = DEFAULT_CONFIG.combat.weapons;
+    expect(w.close.missStaggerS).toBeLessThan(w.mid.missStaggerS);
+    expect(w.long.missStaggerS).toBeGreaterThan(w.mid.missStaggerS);
+  });
+});
+
 describe("armor by lineage (D-46)", () => {
   it("Executioner heavy, Villain light, Vigilante medium, Heretic garb only", () => {
     expect(lineageArmor("executioner")).toBe("heavy");
