@@ -107,6 +107,13 @@ export function kitEffects(hunter?: Kit, hunted?: Kit): KitEffects {
   };
 }
 
+/**
+ * How many times an active may be used in one ritual. Every active is once per round (starting value);
+ * a skill whose data sets `usesPerRitual` is also capped across the ritual.
+ */
+export const usesPerRitual = (id: string): number =>
+  effectOf(id).usesPerRitual ?? Infinity;
+
 /** A number from an active skill's effect data. */
 export const activeEffect = (id: string, key: string, fallback = 0): number =>
   effectOf(id)[key] ?? fallback;

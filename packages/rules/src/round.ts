@@ -33,7 +33,13 @@ import {
   type Panel,
   type PickOutcome,
 } from "./pick";
-import { activeEffect, kitEffects, type Kit, type KitEffects } from "./skills";
+import {
+  activeEffect,
+  kitEffects,
+  usesPerRitual,
+  type Kit,
+  type KitEffects,
+} from "./skills";
 import type { Role } from "./timer";
 
 export interface RoundSetup {
@@ -161,11 +167,17 @@ export function startRound(
 /**
  * D-52: press the skill button. Arms that side's active skill, once per round (starting value). Most
  * actives wait for their trigger (the next window, hit, dodge or trace); Crackdown starts its 5 s at once.
- * Returns the state unchanged if there is no active or it was already used this round.
+ * Returns the state unchanged if there is no active, it was already used this round, or it has reached
+ * its per-ritual cap (`usedThisRitual`, tracked by whoever runs the ritual).
  */
-export function useActive(s: RoundState, who: Role): RoundState {
+export function useActive(
+  s: RoundState,
+  who: Role,
+  usedThisRitual = 0,
+): RoundState {
   const id = who === "hunter" ? s.fx.hunterActive : s.fx.huntedActive;
   if (id === null || s.activeUsed[who] || s.phase === "over") return s;
+  if (usedThisRitual >= usesPerRitual(id)) return s;
   return {
     ...s,
     armed: { ...s.armed, [who]: id },

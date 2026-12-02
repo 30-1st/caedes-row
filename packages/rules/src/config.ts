@@ -196,8 +196,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
     safetyTargetS: 10,
   },
   round: {
-    // D-102 tuning round 1 (was 15 m): balances the roles at about 50%.
-    startGapM: 13,
+    // D-102 tuning round 1 (was 15 m), D-105 tuning round 2 (was 13 m): balances the roles.
+    startGapM: 12.5,
   },
   angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 0 },
   // Run 05: 0.55 lets reading clearly beat luck (73% to 31%) without crushing new players (88% to 18% at 0.85).
@@ -230,7 +230,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
         needsClearLine: true,
         aimS: 0,
         missStaggerS: 2,
-        dodgeGapBeyondRangeM: 5,
+        // D-105 tuning round 2 (was 5 m, 11 s of safety): the mid weapon led every class table.
+        dodgeGapBeyondRangeM: 5.5,
       },
       long: {
         rangeM: 10,

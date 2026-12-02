@@ -106,7 +106,7 @@ export const SKILLS: readonly SkillDef[] = [
     kind: "active",
     role: "hunter",
     summary: "A hit also pulls the hunted closer",
-    effect: { pullM: 1.5 },
+    effect: { pullM: 0.75 }, // D-105 (was 1.5 m)
   },
   {
     id: "iron-grip",
@@ -195,8 +195,9 @@ export const SKILLS: readonly SkillDef[] = [
     classId: "prophet",
     kind: "active",
     role: "hunted",
-    summary: "Rules out one panel, once per round",
-    effect: { panelsRuledOut: 1, usesPerRound: 1 },
+    summary: "Rules out one panel, once per ritual",
+    // D-105: once per ritual (was once per round, worth about 16 points to Prophet in run 06).
+    effect: { panelsRuledOut: 1, usesPerRitual: 1 },
   },
   {
     id: "doubt",
@@ -224,7 +225,7 @@ export const SKILLS: readonly SkillDef[] = [
     kind: "active",
     role: "hunted",
     summary: "Losing a heart triggers a short speed burst",
-    effect: { burstMultiplier: 1.2, burstS: 2 },
+    effect: { burstMultiplier: 1.3, burstS: 3 }, // D-105 (was 1.2x for 2 s)
   },
 ];
 
