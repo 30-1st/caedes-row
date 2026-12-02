@@ -5,14 +5,16 @@
   "license": "UNLICENSED",
   "author": "Kymarli Fisher",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "sim"
   ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "rules:summary": "tsx scripts/rules-summary.ts"
+    "rules:summary": "tsx scripts/rules-summary.ts",
+    "sim": "tsx sim/src/run.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
