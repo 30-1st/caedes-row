@@ -34,7 +34,13 @@ export {
   type ObstacleFailResult,
 } from "./hunted";
 export { nextRoundLength, type Role } from "./timer";
-export { createRitual, recordRoundWin, type RitualState } from "./ritual";
+export {
+  createRitual,
+  openingSequence,
+  recordRoundWin,
+  type OpeningStep,
+  type RitualState,
+} from "./ritual";
 export { seededRandom } from "./rng";
 export {
   CLASSES,

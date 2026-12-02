@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "./config";
-import { createRitual, recordRoundWin, type RitualState } from "./ritual";
+import {
+  createRitual,
+  openingSequence,
+  recordRoundWin,
+  type RitualState,
+} from "./ritual";
 import { seededRandom } from "./rng";
 import type { Role } from "./timer";
 
 const play = (winners: Role[]): RitualState =>
   winners.reduce<RitualState>((s, w) => recordRoundWin(s, w), createRitual());
 
-describe("ritual flow (D-04, D-05, D-90)", () => {
+describe("ritual flow (D-04, D-90, D-98)", () => {
   it("starts at round 1 with a 60 s round", () => {
     const s = createRitual();
     expect(s.round).toBe(1);
@@ -77,5 +82,42 @@ describe("rules that must always hold, across 20,000 random rituals", () => {
       return s;
     };
     expect(run(7)).toEqual(run(7));
+  });
+});
+
+describe("ritual opening (D-91)", () => {
+  it("wheel, baptism, round 1 when a coin toss decided the roles", () => {
+    expect(
+      openingSequence(
+        { hunter: "a", hunted: "b", coinTossed: true },
+        "plaguebringer",
+      ),
+    ).toEqual([
+      { kind: "wheel" },
+      { kind: "baptism", hunterId: "a", weapon: "long" },
+      { kind: "round", round: 1 },
+    ]);
+  });
+
+  it("no wheel when a role lock decided the roles", () => {
+    const steps = openingSequence(
+      { hunter: "x", hunted: "y", coinTossed: false },
+      "headsman",
+    );
+    expect(steps.map((s) => s.kind)).toEqual(["baptism", "round"]);
+    expect(steps[0]).toEqual({
+      kind: "baptism",
+      hunterId: "x",
+      weapon: "close",
+    });
+  });
+
+  it("refuses a weaponless hunter class", () => {
+    expect(() =>
+      openingSequence(
+        { hunter: "a", hunted: "b", coinTossed: false },
+        "prophet",
+      ),
+    ).toThrow();
   });
 });

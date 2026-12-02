@@ -11,7 +11,7 @@ import {
 } from "./pick";
 import { seededRandom } from "./rng";
 
-describe("the probability window (design doc, D-38, D-93)", () => {
+describe("the probability window (D-38, D-39, D-93)", () => {
   it("same panel is a hit, a different panel is a dodge", () => {
     for (const h of PANELS)
       for (const d of PANELS)
@@ -28,6 +28,7 @@ describe("the probability window (design doc, D-38, D-93)", () => {
 
   it("neither picking is a neutral whiff (D-100)", () => {
     expect(resolvePick(null, null)).toBe("whiff");
+    expect(DEFAULT_CONFIG.pick.whiffCooldownS).toBe(2);
   });
 
   it("a pick counts only within the 2 s window (D-93)", () => {

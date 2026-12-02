@@ -7,11 +7,11 @@ export type Panel = "left" | "center" | "right";
 export const PANELS: readonly Panel[] = ["left", "center", "right"];
 
 /**
- * What a resolved pick means (design doc, D-38).
+ * What a resolved pick means (D-38, D-39, D-100).
  * - hit: the hunted loses a heart.
  * - dodge: the hunter missed; the hunted gains distance and the hunter staggers.
  * - whiff: neither player picked. Neutral (D-100): no heart lost, no distance gained, the window
- *   closes and the hunter's usual 2 s attack cooldown applies.
+ *   closes and the hunter waits the 2 s whiff cooldown (config pick.whiffCooldownS).
  */
 export type PickOutcome = "hit" | "dodge" | "whiff";
 
@@ -27,7 +27,7 @@ export function isPickInTime(
  * Resolve the probability window. Picks are locked on the server before either is shown (D-76);
  * this function only sees them after both are locked. `null` means no pick in time.
  *
- * - Same panel: hit. Different panels: dodge (design doc).
+ * - Same panel: hit. Different panels: dodge (D-39).
  * - Hunted did not pick: counts as a hit. Hunter did not pick: counts as a miss, so a dodge (D-38).
  * - Neither picked: neutral whiff (D-100).
  */
@@ -60,7 +60,7 @@ export function secondsUntilInRange(
  * D-39: the gap beyond attack range a dodge must open so the hunted is safe for the target time.
  * Example with base speeds 7 and 6.5 m/s and the 10 s target: 5 m.
  * The miss stagger also blocks attacks (D-36); safety is whichever lasts longer, so weapons with a
- * long stagger (long range, A-03) need a smaller gap. Weapon-specific tuning comes in the weapons rules.
+ * long stagger (long range, A-03) need a smaller gap. Each weapon's gap and stagger live in the config.
  */
 export function dodgeGapForSafety(
   hunterMps: number,

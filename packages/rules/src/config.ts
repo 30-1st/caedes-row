@@ -26,6 +26,8 @@ export interface RulesConfig {
   pick: {
     /** D-93: both players have 2 s to pick a panel once the attack window opens. */
     windowS: number;
+    /** D-100: after a neutral whiff the hunter waits this long before the next attack window. */
+    whiffCooldownS: number;
   };
   dodge: {
     /** D-39: a successful dodge should keep the hunted out of attack range for about 10 s. */
@@ -164,6 +166,7 @@ export const DEFAULT_CONFIG: RulesConfig = {
   },
   pick: {
     windowS: 2,
+    whiffCooldownS: 2,
   },
   dodge: {
     safetyTargetS: 10,

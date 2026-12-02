@@ -91,6 +91,15 @@ describe("loadouts (D-52, D-84)", () => {
     ).toEqual([]);
   });
 
+  it("allows empty slots, so a new character with one free skill can still play (D-88, D-98)", () => {
+    expect(
+      validateLoadout("headsman", "hunter", null, "relentless", ["relentless"]),
+    ).toEqual([]);
+    expect(validateLoadout("hookhand", "hunted", null, null, ["snag"])).toEqual(
+      [],
+    );
+  });
+
   it("rejects locked, wrong-kind, wrong-class and wrong-role skills", () => {
     expect(
       validateLoadout("headsman", "hunter", "execution-mark", "relentless", [

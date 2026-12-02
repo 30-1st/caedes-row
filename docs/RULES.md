@@ -9,6 +9,7 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 - One against one, best of 5: the first to 3 round wins takes the ritual (D-04, D-90).
 - The hunter wins a round by taking both of the hunted's hearts. The hunted wins a round by surviving until the timer runs out (D-90).
 - Roles stay fixed for the whole ritual (D-98).
+- Opening: the probability wheel spins only when a coin toss decides the roles, then the hunter's baptism gives the life blessing (the weapon for their class), then round 1 starts (D-91).
 - Round 1 lasts 60 s (D-33).
 - After a hunter win, the next round is 15 s longer, up to 90 s (D-33).
 - After a hunted win, the next round is 8 s shorter. Back-to-back hunted wins add a 60% bonus (12.8 s). No round is shorter than 30 s. A hunter win resets the streak (D-31, A-16).
@@ -42,7 +43,7 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 - When the attack window opens, both players pick left, center or right within 2 s. Picks are locked before either is shown (D-76, D-93).
 - Same panel: hit, the hunted loses a heart. Different panel: dodge (D-39).
 - Hunted does not pick: counts as a hit. Hunter does not pick: counts as a miss (D-38).
-- Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, the hunter's attack cooldown applies (D-100).
+- Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, and the hunter waits 2 s before the next attack window (D-100).
 - A dodge should keep the hunted safe for about 10 s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, or the time to close the gap the dodge opened (at base speeds, 5 m past range buys 10 s). Close and mid weapons get their safety from distance; long weapons get it from the reload (A-03). Safety by weapon: close 10 s, mid 10 s, long 10 s.
 
 ## 5. Weapons and the hunter
@@ -81,7 +82,7 @@ Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through i
 
 ## 7. Classes, skills and traits
 
-Each player brings 1 unlocked active and 1 unlocked passive skill from their class, for the role they play (D-52, D-84). Skill numbers are starting values.
+Each player brings 1 unlocked active and 1 unlocked passive skill from their class, for the role they play (D-52, D-84). A slot may stay empty, since a new character owns only its free first skill. Skill numbers are starting values.
 
 | Class | Lineage | Weapon | Skill | Type | Role | Effect |
 |---|---|---|---|---|---|---|

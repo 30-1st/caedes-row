@@ -44,34 +44,40 @@ describe("prices (D-88)", () => {
 
 describe("roster (D-24, D-29, D-30)", () => {
   it("needs the lineage unlocked first", () => {
-    expect(canCreateCharacter("villain", ["executioner"], [])).toBe(false);
-    expect(canCreateCharacter("villain", ["villain"], [])).toBe(true);
+    expect(canCreateCharacter("hookhand", ["executioner"], [])).toBe(false);
+    expect(canCreateCharacter("hookhand", ["villain"], [])).toBe(true);
   });
 
-  it("the second character in a lineage needs 3 skills on the first, and there is never a third", () => {
+  it("the second character needs 3 skills on the first and takes the other class; never a third", () => {
+    const first = (skillsUnlocked: number) => [
+      { classId: "hookhand" as const, skillsUnlocked },
+    ];
+    expect(canCreateCharacter("plaguebringer", ["villain"], first(2))).toBe(
+      false,
+    );
+    expect(canCreateCharacter("plaguebringer", ["villain"], first(3))).toBe(
+      true,
+    );
+    expect(canCreateCharacter("hookhand", ["villain"], first(4))).toBe(false);
     expect(
       canCreateCharacter(
-        "villain",
-        ["villain"],
-        [{ lineage: "villain", skillsUnlocked: 2 }],
-      ),
-    ).toBe(false);
-    expect(
-      canCreateCharacter(
-        "villain",
-        ["villain"],
-        [{ lineage: "villain", skillsUnlocked: 3 }],
-      ),
-    ).toBe(true);
-    expect(
-      canCreateCharacter(
-        "villain",
+        "plaguebringer",
         ["villain"],
         [
-          { lineage: "villain", skillsUnlocked: 4 },
-          { lineage: "villain", skillsUnlocked: 4 },
+          { classId: "hookhand", skillsUnlocked: 4 },
+          { classId: "plaguebringer", skillsUnlocked: 4 },
         ],
       ),
     ).toBe(false);
+  });
+
+  it("characters in other lineages do not count", () => {
+    expect(
+      canCreateCharacter(
+        "hookhand",
+        ["villain", "executioner"],
+        [{ classId: "headsman", skillsUnlocked: 0 }],
+      ),
+    ).toBe(true);
   });
 });

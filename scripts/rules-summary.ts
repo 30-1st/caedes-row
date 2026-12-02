@@ -49,6 +49,9 @@ out(
   "- The hunter wins a round by taking both of the hunted's hearts. The hunted wins a round by surviving until the timer runs out (D-90).",
 );
 out("- Roles stay fixed for the whole ritual (D-98).");
+out(
+  "- Opening: the probability wheel spins only when a coin toss decides the roles, then the hunter's baptism gives the life blessing (the weapon for their class), then round 1 starts (D-91).",
+);
 out(`- Round 1 lasts ${C.timer.firstRoundS} s (D-33).`);
 out(
   `- After a hunter win, the next round is ${C.timer.hunterWinAddS} s longer, up to ${C.timer.maxRoundS} s (D-33).`,
@@ -110,7 +113,7 @@ out(
   "- Hunted does not pick: counts as a hit. Hunter does not pick: counts as a miss (D-38).",
 );
 out(
-  "- Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, the hunter's attack cooldown applies (D-100).",
+  `- Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, and the hunter waits ${C.pick.whiffCooldownS} s before the next attack window (D-100).`,
 );
 out(
   `- A dodge should keep the hunted safe for about ${C.dodge.safetyTargetS} s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, ` +
@@ -204,7 +207,7 @@ out();
 out("## 7. Classes, skills and traits");
 out();
 out(
-  "Each player brings 1 unlocked active and 1 unlocked passive skill from their class, for the role they play (D-52, D-84). Skill numbers are starting values.",
+  "Each player brings 1 unlocked active and 1 unlocked passive skill from their class, for the role they play (D-52, D-84). A slot may stay empty, since a new character owns only its free first skill. Skill numbers are starting values.",
 );
 out();
 out("| Class | Lineage | Weapon | Skill | Type | Role | Effect |");
