@@ -208,6 +208,21 @@ export function tellClarity(
   return prophecy ? 1 : base;
 }
 
+/**
+ * A player's trace ended: the game checked the drawn line (traceSucceeded) and reports the result.
+ * The trace ends on the next step and its penalty, if any, lands then (D-36). A trace the player never
+ * finishes runs out its time and fails, because the game starts every player trace as failed.
+ */
+export function finishTrace(
+  s: RoundState,
+  who: Role,
+  success: boolean,
+): RoundState {
+  const key = who === "hunter" ? "hunterTrace" : "huntedTrace";
+  if (s[key] === null) return s;
+  return { ...s, [key]: { leftS: 0, success } };
+}
+
 const down = (v: number, dt: number) => Math.max(0, v - dt);
 const consume = (s: RoundState, who: Role, id: string) =>
   s.armed[who] === id ? { ...s.armed, [who]: null } : s.armed;

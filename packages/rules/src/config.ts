@@ -196,8 +196,9 @@ export const DEFAULT_CONFIG: RulesConfig = {
     safetyTargetS: 10,
   },
   round: {
-    // D-102 tuning round 1 (was 15 m), D-105 tuning round 2 (was 13 m): balances the roles.
-    startGapM: 12.5,
+    // D-102 (15 to 13 m), D-105 (to 12.5 m), D-106 (to 17 m with fewer obstacles): balances the roles
+    // and gives each round a longer build-up before the first strike.
+    startGapM: 17,
   },
   angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 0 },
   // Run 05: 0.55 lets reading clearly beat luck (73% to 31%) without crushing new players (88% to 18% at 0.85).
@@ -259,7 +260,8 @@ export const DEFAULT_CONFIG: RulesConfig = {
     },
     traceToleranceNorm: 0.12,
     tracingSpeedMultiplier: 0.6,
-    pacing: { calmSpacingM: 45, denseSpacingM: 25, jitter: 0.3 },
+    // D-106 (Khma, greybox playtest: too many obstacles): was 45 m and 25 m.
+    pacing: { calmSpacingM: 70, denseSpacingM: 45, jitter: 0.3 },
     tierWeightsFirstRound: { simple: 0.6, medium: 0.3, complex: 0.1 },
     tierWeightsLastRound: { simple: 0.2, medium: 0.4, complex: 0.4 },
   },

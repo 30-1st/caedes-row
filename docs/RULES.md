@@ -70,7 +70,7 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 ## 6. Obstacles
 
 Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through its points, in order, before time runs out (D-03, D-10).
-- Each round the hunted starts 12.5 m ahead (*starting value*). Obstacles come about every 45 m in the calm first half and every 25 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
+- Each round the hunted starts 17 m ahead (*starting value*). Obstacles come about every 70 m in the calm first half and every 45 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
 - An obstacle the hunted has passed and the hunter has not blocks the line for mid and long weapons (D-89). The pick window never opens during a trace.
 
 | Tier | Points | Time |
