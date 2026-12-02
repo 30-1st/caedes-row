@@ -26,7 +26,7 @@ describe("the probability window (design doc, D-38, D-93)", () => {
     for (const d of PANELS) expect(resolvePick(null, d)).toBe("dodge");
   });
 
-  it("neither picking is a whiff (provisional, awaiting Khma)", () => {
+  it("neither picking is a neutral whiff (D-100)", () => {
     expect(resolvePick(null, null)).toBe("whiff");
   });
 

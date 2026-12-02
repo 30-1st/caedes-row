@@ -10,7 +10,8 @@ export const PANELS: readonly Panel[] = ["left", "center", "right"];
  * What a resolved pick means (design doc, D-38).
  * - hit: the hunted loses a heart.
  * - dodge: the hunter missed; the hunted gains distance and the hunter staggers.
- * - whiff: neither player picked. Provisional rule awaiting Khma (see pull request).
+ * - whiff: neither player picked. Neutral (D-100): no heart lost, no distance gained, the window
+ *   closes and the hunter's usual 2 s attack cooldown applies.
  */
 export type PickOutcome = "hit" | "dodge" | "whiff";
 
@@ -28,7 +29,7 @@ export function isPickInTime(
  *
  * - Same panel: hit. Different panels: dodge (design doc).
  * - Hunted did not pick: counts as a hit. Hunter did not pick: counts as a miss, so a dodge (D-38).
- * - Neither picked: whiff (provisional).
+ * - Neither picked: neutral whiff (D-100).
  */
 export function resolvePick(
   hunterPick: Panel | null,
