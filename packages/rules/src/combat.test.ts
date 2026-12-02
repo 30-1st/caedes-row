@@ -85,6 +85,12 @@ describe("attack window conditions (D-41, D-89)", () => {
     ).toBe(false);
   });
 
+  it("long: an aim locked on within range still fires after the hunted pulls a little away (D-89)", () => {
+    expect(
+      attackWindowOpen("long", { ...ready, distanceM: 12.5, aimingS: 1 }),
+    ).toBe(true);
+  });
+
   it("no weapon can attack while staggered after a miss (D-36)", () => {
     for (const w of ["close", "mid", "long"] as WeaponType[])
       expect(attackWindowOpen(w, { ...ready, staggered: true })).toBe(false);

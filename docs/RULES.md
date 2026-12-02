@@ -45,6 +45,7 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 - Hunted does not pick: counts as a hit. Hunter does not pick: counts as a miss (D-38).
 - Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, and the hunter waits 2 s before the next attack window (D-100).
 - A dodge should keep the hunted safe for about 10 s (D-39). Safety is whichever lasts longer: the hunter's miss stagger, or the time to close the gap the dodge opened (at base speeds, 5 m past range buys 10 s). Close and mid weapons get their safety from distance; long weapons get it from the reload (A-03). Safety by weapon: close 10 s, mid 10 s, long 10 s.
+- After any attack, hit or dodge, the hunter's weapon stagger applies and the players separate by the weapon's gap. A hit also costs a heart. A wounded hunted is slower, so the same gap buys less time: about 4.35 s after a mid-weapon hit. There is no speed boost for the hunter after a hit (D-101).
 
 ## 5. Weapons and the hunter
 
@@ -54,7 +55,7 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 |---|---|---|---|---|
 | Close | 2 m | hunted in range 0.5 s | 1.5 s | 5 m |
 | Mid | 5 m | clear line | 2 s | 5 m |
-| Long | 10 m | clear line, 1 s of aim | 10 s | 2 m |
+| Long | 10 m | clear line, lock on in range, then 1 s of aim | 10 s | 2 m |
 
 - Villain: weapons mid and long; armor light (D-46).
 - Executioner: weapons close and mid; armor heavy (D-46).
@@ -62,12 +63,14 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 - Heretic: weapons none; armor ritual garb only (D-46).
 - Hunter base speed 7 m/s (D-44), climbing up to 5% by the end of a round (D-36, *starting value*).
 - After a miss: 20% slower for 1 s (D-36).
-- While aiming a long weapon: speed x0.5 (D-89, *starting value*).
+- While aiming a long weapon: speed x0.5 (D-89, *starting value*). The aim locks on within range and holds while the line stays clear, so the shot still fires as the hunted pulls a little away (D-89).
 - Failed obstacle: hunter at x0.5 speed for 1.5 s (D-36); hunted at x0.5 for 1 s (D-36, *starting value*).
 
 ## 6. Obstacles
 
 Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through its points, in order, before time runs out (D-03, D-10).
+- Each round the hunted starts 15 m ahead (*starting value*). Obstacles come about every 45 m in the calm first half and every 25 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
+- An obstacle the hunted has passed and the hunter has not blocks the line for mid and long weapons (D-89). The pick window never opens during a trace.
 
 | Tier | Points | Time |
 |---|---|---|

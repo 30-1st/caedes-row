@@ -62,7 +62,9 @@ export {
   type RosterCharacter,
 } from "./economy";
 export {
+  layObstacles,
   mirrorTrace,
+  type Obstacle,
   pickTier,
   pointsForTier,
   tierWeights,
@@ -73,6 +75,8 @@ export {
 } from "./obstacles";
 export {
   PANELS,
+  afterAttack,
+  type AttackAftermath,
   dodgeGapForSafety,
   dodgeSafetySeconds,
   isPickInTime,
@@ -91,3 +95,12 @@ export {
   type PoolEntry,
   type RoleAssignment,
 } from "./roles";
+export {
+  resolveAttack,
+  startRound,
+  tickChase,
+  type RoundSetup,
+  type RoundState,
+  type RoundStats,
+  type TraceJudge,
+} from "./round";

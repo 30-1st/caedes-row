@@ -1,5 +1,5 @@
 // Caedes Row shared rules. Created by Kymarli Fisher.
-import { DEFAULT_CONFIG, type RulesConfig } from "./config";
+import { DEFAULT_CONFIG, type RulesConfig, type WeaponType } from "./config";
 
 /** The three panels of the probability window (design doc, D-08). */
 export type Panel = "left" | "center" | "right";
@@ -81,4 +81,42 @@ export function dodgeSafetySeconds(
     missStaggerS,
     secondsUntilInRange(gapBeyondRangeM, hunterMps, huntedMps),
   );
+}
+
+/** What an attack leaves behind (D-38, D-100, D-101). */
+export interface AttackAftermath {
+  /** D-101: a hit costs the hunted a heart. */
+  readonly heartLost: boolean;
+  /**
+   * D-101: distance from hunter to hunted once the attack resolves: the weapon's range plus its dodge
+   * gap, for a hit or a dodge alike. `null` for a whiff, which moves nobody (D-100).
+   */
+  readonly gapM: number | null;
+  /** Seconds before the hunter's next attack window: the weapon stagger, or the whiff cooldown. */
+  readonly cooldownS: number;
+  /** D-36: only a miss slows the hunter (20% for 1 s); a hit does not, and there is no speed boost (D-101). */
+  readonly hunterMissSlow: boolean;
+}
+
+/** D-38, D-39, D-100, D-101: the aftermath of a resolved pick for a hunter using this weapon. */
+export function afterAttack(
+  outcome: PickOutcome,
+  weapon: WeaponType,
+  cfg: RulesConfig = DEFAULT_CONFIG,
+): AttackAftermath {
+  if (outcome === "whiff") {
+    return {
+      heartLost: false,
+      gapM: null,
+      cooldownS: cfg.pick.whiffCooldownS,
+      hunterMissSlow: false,
+    };
+  }
+  const w = cfg.combat.weapons[weapon];
+  return {
+    heartLost: outcome === "hit",
+    gapM: w.rangeM + w.dodgeGapBeyondRangeM,
+    cooldownS: w.missStaggerS,
+    hunterMissSlow: outcome === "dodge",
+  };
 }

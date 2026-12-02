@@ -99,3 +99,35 @@ export function tracingSpeedMultiplier(
 ): number {
   return tracing ? cfg.obstacles.tracingSpeedMultiplier : 1;
 }
+
+/** One obstacle on the straight path (D-09, D-10), at `x` metres from the hunter's start. */
+export interface Obstacle {
+  readonly x: number;
+  readonly tier: ObstacleTier;
+}
+
+/**
+ * D-55, D-59: lay this round's obstacles along the path: a calm first half, then a dense second half,
+ * each tier drawn from the round's odds. Starting pacing until the designed configurations arrive in
+ * Phase 5. Covers enough path for the hunted to run the whole round with room to spare.
+ */
+export function layObstacles(
+  round: number,
+  roundLengthS: number,
+  rand: () => number,
+  cfg: RulesConfig = DEFAULT_CONFIG,
+): Obstacle[] {
+  const p = cfg.obstacles.pacing;
+  const start = cfg.round.startGapM;
+  const end = start + cfg.speeds.huntedMps * roundLengthS * 1.2;
+  const middle = (start + end) / 2;
+  const out: Obstacle[] = [];
+  let x = start;
+  for (;;) {
+    const spacing = x < middle ? p.calmSpacingM : p.denseSpacingM;
+    x += spacing * (1 + p.jitter * (rand() * 2 - 1));
+    if (x > end) break;
+    out.push({ x, tier: pickTier(round, rand, cfg) });
+  }
+  return out;
+}
