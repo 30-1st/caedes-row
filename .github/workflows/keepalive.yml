@@ -1,0 +1,32 @@
+# Daily database ping so free Supabase projects never pause after 7 idle days (D-92).
+# Infrastructure only; no agent runs here (BRIEF rule 5).
+# Needs two repository secrets: SUPABASE_LIVE_DB_URL and SUPABASE_DEV_DB_URL.
+# Until they are added, each step skips instead of failing.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: "17 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install Postgres client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client
+      - name: Ping live database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_LIVE_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "Live secret not set yet, skipping."; exit 0; fi
+          psql "$DB_URL" -tAc "select 1" > /dev/null && echo "Live database is awake."
+      - name: Ping dev database
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DEV_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "Dev secret not set yet, skipping."; exit 0; fi
+          psql "$DB_URL" -tAc "select 1" > /dev/null && echo "Dev database is awake."
