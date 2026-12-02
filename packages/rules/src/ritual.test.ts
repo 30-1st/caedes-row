@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_CONFIG } from "./config";
+import { createRitual, recordRoundWin, type RitualState } from "./ritual";
+import { seededRandom } from "./rng";
+import type { Role } from "./timer";
+
+const play = (winners: Role[]): RitualState =>
+  winners.reduce<RitualState>((s, w) => recordRoundWin(s, w), createRitual());
+
+describe("ritual flow (D-04, D-05, D-90)", () => {
+  it("starts at round 1 with a 60 s round", () => {
+    const s = createRitual();
+    expect(s.round).toBe(1);
+    expect(s.roundLengths).toEqual([60]);
+    expect(s.winner).toBeNull();
+  });
+
+  it("the hunter takes the ritual 3-0", () => {
+    const s = play(["hunter", "hunter", "hunter"]);
+    expect(s.winner).toBe("hunter");
+    expect(s.roundLengths).toEqual([60, 75, 90]);
+  });
+
+  it("the hunted takes the ritual 3-0 with the back-to-back cut", () => {
+    const s = play(["hunted", "hunted", "hunted"]);
+    expect(s.winner).toBe("hunted");
+    expect(s.roundLengths).toEqual([60, 52, 39.2]);
+  });
+
+  it("a hunter win resets the hunted streak (A-16)", () => {
+    const s = play(["hunted", "hunter", "hunted"]);
+    expect(s.huntedStreak).toBe(1);
+    // 60 -> 52 (hunted) -> 67 (hunter) -> 59 (single hunted cut, not the bonus)
+    expect(s.roundLengths).toEqual([60, 52, 67, 59]);
+  });
+
+  it("a full 5-round ritual ends 3-2", () => {
+    const s = play(["hunter", "hunted", "hunter", "hunted", "hunted"]);
+    expect(s.winner).toBe("hunted");
+    expect(s.round).toBe(5);
+    expect(s.wins).toEqual({ hunter: 2, hunted: 3 });
+  });
+
+  it("refuses a round after the ritual is over", () => {
+    const s = play(["hunter", "hunter", "hunter"]);
+    expect(() => recordRoundWin(s, "hunted")).toThrow();
+  });
+});
+
+describe("rules that must always hold, across 20,000 random rituals", () => {
+  it("every round is 30 to 90 s, a ritual ends by round 5, and the winner has exactly 3 wins", () => {
+    const rand = seededRandom(20261201);
+    for (let i = 0; i < 20000; i++) {
+      // Random bias per ritual so long streaks for both sides get covered.
+      const bias = rand();
+      let s = createRitual();
+      while (s.winner === null) {
+        s = recordRoundWin(s, rand() < bias ? "hunter" : "hunted");
+      }
+      for (const len of s.roundLengths) {
+        expect(len).toBeGreaterThanOrEqual(DEFAULT_CONFIG.timer.minRoundS);
+        expect(len).toBeLessThanOrEqual(DEFAULT_CONFIG.timer.maxRoundS);
+      }
+      expect(s.round).toBeLessThanOrEqual(DEFAULT_CONFIG.ritual.maxRounds);
+      expect(s.roundLengths.length).toBe(s.round);
+      expect(s.wins[s.winner]).toBe(3);
+      expect(s.wins.hunter + s.wins.hunted).toBe(s.round);
+    }
+  });
+
+  it("the same seed always plays the same rituals", () => {
+    const run = (seed: number) => {
+      const rand = seededRandom(seed);
+      let s = createRitual();
+      while (s.winner === null)
+        s = recordRoundWin(s, rand() < 0.5 ? "hunter" : "hunted");
+      return s;
+    };
+    expect(run(7)).toEqual(run(7));
+  });
+});
