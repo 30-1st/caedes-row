@@ -4,6 +4,7 @@ import { layObstacles, type Obstacle } from "./obstacles";
 import { PANELS, afterAttack } from "./pick";
 import { seededRandom } from "./rng";
 import {
+  finishTrace,
   resolveAttack,
   startRound,
   tickChase,
@@ -249,5 +250,23 @@ describe("Angle Wheel lean (proposed, off by default)", () => {
       hunted: "right",
     });
     expect(state.huntedX - state.hunterX).toBeCloseTo(12.5);
+  });
+});
+
+describe("player traces (finishTrace)", () => {
+  it("a trace finished early ends on the next step with the reported result", () => {
+    let s = startRound(setup("mid", [{ x: 14, tier: "simple" }]));
+    while (s.huntedTrace === null) s = tickChase(s, DT, () => false);
+    s = finishTrace(s, "hunted", true);
+    s = tickChase(s, DT, () => false);
+    expect(s.huntedTrace).toBeNull();
+    expect(s.stats.huntedTraceFails).toBe(0);
+  });
+
+  it("an unfinished player trace fails when its time runs out", () => {
+    let s = startRound(setup("mid", [{ x: 14, tier: "simple" }]));
+    while (s.huntedTrace === null) s = tickChase(s, DT, () => false);
+    for (let i = 0; i < 40; i++) s = tickChase(s, DT, () => false);
+    expect(s.stats.huntedTraceFails).toBe(1);
   });
 });

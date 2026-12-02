@@ -98,6 +98,7 @@ export {
   type RoleAssignment,
 } from "./roles";
 export {
+  finishTrace,
   resolveAttack,
   startRound,
   tellClarity,

@@ -1,0 +1,222 @@
+// Caedes Row client: the greybox scene. Created by Kymarli Fisher.
+// Placeholder shapes only (Phase 3), built light: a handful of meshes, one directional light, no
+// real-time shadows (D-19, D-22). Rules positions are metres along the path; the path runs along +z.
+import * as THREE from "three";
+import type { Panel } from "../../../packages/rules/src/index";
+import type { Game } from "./game";
+import { LOOK } from "./look";
+
+const PANEL_X: Record<Panel, number> = { left: -1, center: 0, right: 1 };
+const TIER_COLOR = { simple: 0x6b7a5c, medium: 0x8a7a4c, complex: 0x8a4c4c };
+
+export class Scene {
+  readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly camera = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
+  private readonly hunter: THREE.Group;
+  private readonly hunted: THREE.Group;
+  /** D-51: the hunter's shadow stain (a ground decal) and the hunted's head angle. */
+  private readonly stain: THREE.Mesh;
+  private readonly headArrow: THREE.Mesh;
+  private readonly obstacles = new THREE.Group();
+  private obstacleKey = "";
+  private camT = 0.5;
+  private readonly camPos = new THREE.Vector3(0, 8, -10);
+  private readonly camLook = new THREE.Vector3();
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.scene.background = new THREE.Color(0x101014);
+    this.scene.fog = new THREE.Fog(0x101014, 25, 120);
+
+    this.scene.add(new THREE.HemisphereLight(0xb8b4ac, 0x202024, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+    sun.position.set(-6, 12, -4);
+    this.scene.add(sun);
+
+    // A long straight path (D-09) with edge lines and distance marks every 10 m.
+    const path = new THREE.Mesh(
+      new THREE.PlaneGeometry(6, 1200),
+      new THREE.MeshLambertMaterial({ color: 0x2a2a30 }),
+    );
+    path.rotation.x = -Math.PI / 2;
+    path.position.z = 580;
+    this.scene.add(path);
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0x55555e });
+    for (const x of [-3, 3]) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1200), lineMat);
+      line.rotation.x = -Math.PI / 2;
+      line.position.set(x, 0.01, 580);
+      this.scene.add(line);
+    }
+    const marks = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(6, 0.06),
+      new THREE.MeshBasicMaterial({ color: 0x3a3a42 }),
+      120,
+    );
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < 120; i++) {
+      m.makeRotationX(-Math.PI / 2).setPosition(0, 0.005, i * 10);
+      marks.setMatrixAt(i, m);
+    }
+    this.scene.add(marks);
+    this.scene.add(this.obstacles);
+
+    this.hunter = this.runner(0x7a1f24);
+    this.hunted = this.runner(0xd8d2c4);
+    this.scene.add(this.hunter, this.hunted);
+
+    this.stain = new THREE.Mesh(
+      new THREE.CircleGeometry(0.45, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        opacity: 0.6,
+        depthWrite: false,
+      }),
+    );
+    this.stain.rotation.x = -Math.PI / 2;
+    this.scene.add(this.stain);
+
+    this.headArrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.12, 0.45, 12),
+      new THREE.MeshBasicMaterial({ color: 0xf2d27a, transparent: true }),
+    );
+    this.scene.add(this.headArrow);
+  }
+
+  private runner(color: number): THREE.Group {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.28, 1.1, 4, 10),
+      new THREE.MeshLambertMaterial({ color }),
+    );
+    body.position.y = 0.85;
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 12, 10),
+      new THREE.MeshLambertMaterial({ color }),
+    );
+    head.position.y = 1.65;
+    g.add(body, head);
+    return g;
+  }
+
+  resize(w: number, h: number): void {
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private syncObstacles(game: Game): void {
+    const list = game.round.obstacles;
+    const key = `${game.ritual.round}:${list.length}`;
+    if (key === this.obstacleKey) return;
+    this.obstacleKey = key;
+    this.obstacles.clear();
+    const geo = new THREE.BoxGeometry(5.6, 0.5, 0.6);
+    for (const o of list) {
+      const box = new THREE.Mesh(
+        geo,
+        new THREE.MeshLambertMaterial({ color: TIER_COLOR[o.tier] }),
+      );
+      box.position.set(0, 0.25, o.x);
+      this.obstacles.add(box);
+    }
+  }
+
+  render(game: Game, frameS: number): void {
+    this.syncObstacles(game);
+    const r = game.round;
+    const t = performance.now() / 1000;
+    const bob = (phase: number) => Math.abs(Math.sin(t * 9 + phase)) * 0.08;
+    const hunterTracing = r.hunterTrace !== null;
+    const huntedTracing = r.huntedTrace !== null;
+    this.hunter.position.set(-0.6, hunterTracing ? 0 : bob(0), r.hunterX);
+    this.hunted.position.set(0.6, huntedTracing ? 0 : bob(1.3), r.huntedX);
+
+    // Tells (D-51): visible all the time, brighter as the hunter closes, strongest in the window.
+    const gap = game.gapM;
+    const closeness = THREE.MathUtils.clamp(
+      1 - (gap - game.rangeM) / 12,
+      0.15,
+      1,
+    );
+    const pickBoost = game.phase === "pick" ? 1 : 0.75;
+    const hunterLean =
+      game.myRole === "hunter" ? game.wheel : (game.pick?.theirLean ?? null);
+    const huntedLean =
+      game.myRole === "hunted" ? game.wheel : (game.pick?.theirLean ?? null);
+    const stainLean = hunterLean ?? "center";
+    this.stain.position.set(
+      -0.6 + PANEL_X[stainLean] * 0.9,
+      0.02,
+      r.hunterX + 1.2,
+    );
+    (this.stain.material as THREE.MeshBasicMaterial).opacity =
+      0.25 + 0.55 * closeness * pickBoost;
+    const lean = huntedLean ?? "center";
+    let shown: Panel = lean;
+    if (
+      game.pick &&
+      game.myRole === "hunter" &&
+      game.pick.flicker > 0 &&
+      Math.sin(t * 23) > 1 - game.pick.flicker * 2
+    )
+      shown = lean === "left" ? "right" : "left";
+    this.headArrow.position.set(0.6, 1.95, r.huntedX - 0.05);
+    this.headArrow.rotation.set(Math.PI / 2, 0, -PANEL_X[shown] * 0.9);
+    (this.headArrow.material as THREE.MeshBasicMaterial).opacity =
+      0.3 + 0.7 * closeness * pickBoost;
+
+    // D-50: one camera gliding between Close Frontal and Sky Wide, driven by the gap, never cutting.
+    const far = game.rangeM + LOOK.camera.wideAtGapBeyondRangeM;
+    let target = THREE.MathUtils.clamp(
+      (gap - game.rangeM) / (far - game.rangeM),
+      0,
+      1,
+    );
+    if (game.phase === "pick" || game.phase === "result") target = 0;
+    const smoothing = LOOK.reduceMotion
+      ? LOOK.camera.smoothing * 0.4
+      : LOOK.camera.smoothing;
+    this.camT += (target - this.camT) * (1 - Math.exp(-smoothing * frameS));
+    const mid = (r.hunterX + r.huntedX) / 2;
+    const close = new THREE.Vector3(
+      1.6,
+      LOOK.camera.closeHeight,
+      r.huntedX + LOOK.camera.closeAhead,
+    );
+    const wide = new THREE.Vector3(
+      0,
+      LOOK.camera.wideHeight,
+      mid - LOOK.camera.wideBehind,
+    );
+    const wantPos = close.lerp(
+      wide,
+      LOOK.reduceMotion ? 0.3 + this.camT * 0.4 : this.camT,
+    );
+    const wantLook = new THREE.Vector3(0, 1.1, mid);
+    this.camPos.lerp(wantPos, 1 - Math.exp(-smoothing * frameS));
+    this.camLook.lerp(wantLook, 1 - Math.exp(-smoothing * 1.5 * frameS));
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camLook);
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** The gap value the overlays share with the camera (D-53): 1 close, 0 far. */
+  pressure(game: Game): number {
+    return (
+      1 -
+      THREE.MathUtils.clamp(
+        (game.gapM - game.rangeM) / LOOK.camera.wideAtGapBeyondRangeM,
+        0,
+        1,
+      )
+    );
+  }
+}

@@ -6,7 +6,8 @@
   "author": "Kymarli Fisher",
   "workspaces": [
     "packages/*",
-    "sim"
+    "sim",
+    "apps/*"
   ],
   "scripts": {
     "test": "vitest run",
@@ -16,7 +17,9 @@
     "rules:summary": "tsx scripts/rules-summary.ts",
     "sim": "tsx sim/src/run.ts",
     "experiment": "tsx sim/src/experiment.ts",
-    "eval:push": "tsx --env-file-if-exists=.env scripts/push-eval.ts"
+    "eval:push": "tsx --env-file-if-exists=.env scripts/push-eval.ts",
+    "dev": "npm run dev -w @caedes/client",
+    "build": "npm run build -w @caedes/client"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
