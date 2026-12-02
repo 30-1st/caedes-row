@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "rules:summary": "tsx scripts/rules-summary.ts",
     "sim": "tsx sim/src/run.ts",
-    "experiment": "tsx sim/src/experiment.ts"
+    "experiment": "tsx sim/src/experiment.ts",
+    "eval:push": "tsx --env-file-if-exists=.env scripts/push-eval.ts"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
