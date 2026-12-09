@@ -120,3 +120,13 @@ export {
   type Kit,
   type KitEffects,
 } from "./skills";
+export {
+  kitFor,
+  newRitualUses,
+  pressSkill,
+  takeProphecy,
+  weaponOf,
+  type Character,
+  type KitOptions,
+  type RitualUses,
+} from "./kit";

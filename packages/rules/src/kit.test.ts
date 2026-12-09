@@ -1,0 +1,86 @@
+// Caedes Row rules: tests for kits and once-per-ritual uses. Created by Kymarli Fisher.
+import { describe, expect, it } from "vitest";
+import {
+  kitFor,
+  newRitualUses,
+  pressSkill,
+  startRound,
+  takeProphecy,
+  weaponOf,
+  type RoundState,
+} from "./index";
+
+const round = (huntedSkills: string[], wounded = false): RoundState => {
+  const s = startRound({
+    round: 1,
+    lengthS: 60,
+    hunterWeapon: "mid",
+    huntedArmor: "none",
+    obstacles: [],
+    hunterKit: { lineage: "villain", skills: ["snag"] },
+    huntedKit: { lineage: "heretic", skills: huntedSkills },
+  });
+  return wounded ? { ...s, hunted: { ...s.hunted, wounded: true } } : s;
+};
+
+describe("kits (D-84, D-86)", () => {
+  it("a kit holds the class's skills for the role played, and can leave skills out", () => {
+    expect(
+      kitFor({ lineage: "heretic", classId: "prophet" }, "hunted").skills,
+    ).toEqual(["foresight", "doubt"]);
+    expect(
+      kitFor({ lineage: "villain", classId: "hookhand" }, "hunter").skills,
+    ).toEqual(["snag"]);
+    expect(
+      kitFor({ lineage: "villain", classId: "hookhand" }, "hunted").skills,
+    ).toEqual(["slip-the-hook"]);
+    expect(
+      kitFor({ lineage: "heretic", classId: "prophet" }, "hunted", {
+        skills: false,
+      }).skills,
+    ).toEqual([]);
+    expect(
+      kitFor({ lineage: "heretic", classId: "prophet" }, "hunted", {
+        exclude: ["doubt"],
+      }).skills,
+    ).toEqual(["foresight"]);
+  });
+
+  it("only hunting classes have a weapon", () => {
+    expect(weaponOf({ lineage: "executioner", classId: "headsman" })).toBe(
+      "close",
+    );
+    expect(() => weaponOf({ lineage: "heretic", classId: "martyr" })).toThrow();
+  });
+});
+
+describe("once per ritual (D-104, D-105, D-86)", () => {
+  it("Foresight can be pressed once in the whole ritual, not once per round", () => {
+    let uses = newRitualUses({ lineage: "heretic", skills: ["foresight"] });
+    let r1 = round(["foresight"]);
+    ({ state: r1, uses } = pressSkill(r1, "hunted", uses));
+    expect(r1.activeUsed.hunted).toBe(true);
+    expect(uses.activesUsed.hunted).toBe(1);
+    let r2 = round(["foresight"]);
+    ({ state: r2, uses } = pressSkill(r2, "hunted", uses));
+    expect(r2.activeUsed.hunted).toBe(false);
+    expect(uses.activesUsed.hunted).toBe(1);
+  });
+
+  it("Prophecy fires once, only on a pick that can end the round, and only for a Heretic", () => {
+    let uses = newRitualUses({ lineage: "heretic", skills: [] });
+    let prophecy: boolean;
+    ({ prophecy, uses } = takeProphecy(round([]), uses));
+    expect(prophecy).toBe(false);
+    ({ prophecy, uses } = takeProphecy(round([], true), uses));
+    expect(prophecy).toBe(true);
+    ({ prophecy, uses } = takeProphecy(round([], true), uses));
+    expect(prophecy).toBe(false);
+    expect(newRitualUses({ lineage: "villain", skills: [] }).prophecyLeft).toBe(
+      0,
+    );
+    expect(
+      newRitualUses({ lineage: "heretic", skills: [] }, false).prophecyLeft,
+    ).toBe(0);
+  });
+});

@@ -21,7 +21,12 @@ import {
   tellClarity,
   tickChase,
   traceSucceeded,
-  useActive,
+  kitFor,
+  newRitualUses,
+  pressSkill,
+  takeProphecy,
+  type Character,
+  type RitualUses,
   type ClassId,
   type Lineage,
   type ObstacleTier,
@@ -37,7 +42,7 @@ import {
   type WeaponType,
 } from "../../../packages/rules/src/index";
 import { createBot, type AiLevel, type Bot } from "../../../sim/src/bots";
-import { SIM, kitFor, type Character } from "../../../sim/src/ritual";
+import { SIM } from "../../../sim/src/ritual";
 import { LOOK } from "./look";
 import { readCue, type CueKind } from "./readcue";
 
@@ -157,8 +162,8 @@ export class Game {
   private readonly myLeansSeen: Panel[] = [];
   private readonly theirLeansSeen: Panel[] = [];
   private readonly aiLeans: Panel[] = [];
-  private activesUsed = { me: 0, them: 0 };
-  private prophecyLeft: number;
+  /** Actives used and Prophecy left this ritual, kept by the shared rules (D-84, D-86). */
+  private uses!: RitualUses;
   private acc = 0;
 
   constructor(
@@ -200,7 +205,7 @@ export class Game {
       this.cfg,
       fx.streakBonus ?? this.cfg.timer.huntedStreakBonus,
     );
-    this.prophecyLeft = hunted.lineage === "heretic" ? 1 : 0;
+    this.uses = newRitualUses(kitFor(hunted, "hunted"));
     this.startRound();
   }
 
@@ -266,9 +271,12 @@ export class Game {
   pressSkill(): void {
     if (!this.skillReady) return;
     const before = this.round.activeUsed[this.myRole];
-    this.round = useActive(this.round, this.myRole, this.activesUsed.me);
+    ({ state: this.round, uses: this.uses } = pressSkill(
+      this.round,
+      this.myRole,
+      this.uses,
+    ));
     if (this.round.activeUsed[this.myRole] && !before) {
-      this.activesUsed.me++;
       this.flash = { text: `Skill: ${this.mySkill ?? ""}`, leftS: 0.9 };
     }
   }
@@ -443,25 +451,34 @@ export class Game {
   private openWindow(): void {
     this.trace = null;
     // The AI presses its skill button at its first window of the round, as in the simulator.
-    const before = this.round.activeUsed[this.theirRole];
-    this.round = useActive(this.round, this.theirRole, this.activesUsed.them);
-    if (this.round.activeUsed[this.theirRole] && !before)
-      this.activesUsed.them++;
+    ({ state: this.round, uses: this.uses } = pressSkill(
+      this.round,
+      this.theirRole,
+      this.uses,
+    ));
+    // Prophecy (D-86) belongs to the Heretic hunted, whether that is the player or the AI.
+    let prophecy: boolean;
+    ({ prophecy, uses: this.uses } = takeProphecy(this.round, this.uses));
 
     const aiCtx = this.context(this.theirRole);
     this.aiLean = this.bot.lean(aiCtx);
     // The AI reads the player's wheel as clearly as the tells allow (D-51).
-    const aiClarity = tellClarity(this.round, this.theirRole, false, this.cfg);
+    const aiClarity = tellClarity(
+      this.round,
+      this.theirRole,
+      this.theirRole === "hunted" && prophecy,
+      this.cfg,
+    );
     const seenByAi =
       this.rand() < aiClarity
         ? this.wheel
         : (PANELS[Math.floor(this.rand() * 3)] as Panel);
-    const prophecy =
-      this.myRole === "hunted" &&
-      this.prophecyLeft > 0 &&
-      this.round.hunted.wounded;
-    if (prophecy) this.prophecyLeft--;
-    const myClarity = tellClarity(this.round, this.myRole, prophecy, this.cfg);
+    const myClarity = tellClarity(
+      this.round,
+      this.myRole,
+      this.myRole === "hunted" && prophecy,
+      this.cfg,
+    );
     const safe =
       this.myRole === "hunted" && this.round.armed.hunted === "foresight"
         ? foresightReveal(this.aiLean, this.rand)
