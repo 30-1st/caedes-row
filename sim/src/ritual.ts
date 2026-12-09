@@ -5,20 +5,23 @@ import {
   DEFAULT_CONFIG,
   LINEAGES,
   PANELS,
-  SKILLS,
   assignRoles,
   canMatch,
   createRitual,
   foresightReveal,
   kitEffects,
+  kitFor as rulesKitFor,
   layObstacles,
+  newRitualUses,
+  pressSkill,
+  takeProphecy,
   lineageArmor,
   recordRoundWin,
   resolveAttack,
   startRound,
   tellClarity,
   tickChase,
-  useActive,
+  type Character,
   type ClassId,
   type Kit,
   type Lineage,
@@ -49,10 +52,7 @@ export const SIM = {
   excludeSkills: [] as string[],
 };
 
-export interface Character {
-  readonly lineage: Lineage;
-  readonly classId: ClassId;
-}
+export type { Character };
 
 export interface RoundRecord {
   readonly round: number;
@@ -107,17 +107,10 @@ export function drawPair(rand: () => number): [Character, Character] {
  * (at most one active and one passive in the starting set), all unlocked, plus its lineage trait.
  */
 export function kitFor(c: Character, role: Role): Kit {
-  return {
-    lineage: c.lineage,
-    skills: SIM.skills
-      ? SKILLS.filter(
-          (s) =>
-            s.classId === c.classId &&
-            s.role === role &&
-            !SIM.excludeSkills.includes(s.id),
-        ).map((s) => s.id)
-      : [],
-  };
+  return rulesKitFor(c, role, {
+    skills: SIM.skills,
+    exclude: SIM.excludeSkills,
+  });
 }
 
 /** Read a lean: right with chance `clarity`, otherwise any panel (D-51). */
@@ -163,8 +156,7 @@ export function playRitual(
   const hunterLeansSeen: Panel[] = [];
   const huntedLeansSeen: Panel[] = [];
   const rounds: RoundRecord[] = [];
-  let prophecyLeft = hunted.lineage === "heretic" && SIM.skills ? 1 : 0;
-  const activesUsed = { hunter: 0, hunted: 0 };
+  let uses = newRitualUses(huntedKit, SIM.skills);
   let ritual = createRitual(cfg, streakBonus ?? cfg.timer.huntedStreakBonus);
 
   while (ritual.winner === null) {
@@ -209,14 +201,8 @@ export function playRitual(
         continue;
       }
       // D-52: each side presses its skill button at its first window of the round (sim policy).
-      const before = s.activeUsed;
-      s = useActive(
-        useActive(s, "hunter", activesUsed.hunter),
-        "hunted",
-        activesUsed.hunted,
-      );
-      if (s.activeUsed.hunter && !before.hunter) activesUsed.hunter++;
-      if (s.activeUsed.hunted && !before.hunted) activesUsed.hunted++;
+      for (const who of ["hunter", "hunted"] as const)
+        ({ state: s, uses } = pressSkill(s, who, uses));
 
       const hunterCtx = {
         role: "hunter" as const,
@@ -244,8 +230,8 @@ export function playRitual(
       const hl = hunterBot.lean(hunterCtx);
       const dl = huntedBot.lean(huntedCtx);
       // Prophecy (Heretic, D-86): once per ritual, on a pick that can end the round, a fully clear read.
-      const prophecy = prophecyLeft > 0 && s.hunted.wounded;
-      if (prophecy) prophecyLeft--;
+      let prophecy: boolean;
+      ({ prophecy, uses } = takeProphecy(s, uses));
       const hlSeen = readLean(
         hl,
         tellClarity(s, "hunted", prophecy, cfg),
