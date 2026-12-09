@@ -229,20 +229,18 @@ export class Hud {
     const frac = Math.max(0, 1 - t.elapsedS / t.limitS);
     ctx.fillStyle = "#c9a227";
     ctx.fillRect(0, 0, w * frac, 6);
-    // The route as one line to trace along, start to finish (Khma: a line, not dots to connect).
+    // The route: straight segments meeting at sharp vertices, traced start to finish (Khma: linear,
+    // with vertices; not curves, and not numbered dots to connect). The trace passes when the line
+    // goes through every vertex in order (traceSucceeded).
     const pts = t.points.map((p) => ({ x: p.x * w, y: p.y * h }));
     const route = new Path2D();
-    pts.forEach((p, i) => {
-      if (i === 0) route.moveTo(p.x, p.y);
-      else {
-        const prev = pts[i - 1] as { x: number; y: number };
-        const mx = (prev.x + p.x) / 2;
-        route.bezierCurveTo(mx, prev.y, mx, p.y, p.x, p.y);
-      }
-    });
+    pts.forEach((p, i) =>
+      i === 0 ? route.moveTo(p.x, p.y) : route.lineTo(p.x, p.y),
+    );
     const band = Math.max(18, Math.min(w, h) * 0.09);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
+    ctx.lineCap = "butt";
+    ctx.lineJoin = "miter";
+    ctx.miterLimit = 10;
     ctx.strokeStyle = "rgba(232,230,227,0.12)";
     ctx.lineWidth = band;
     ctx.stroke(route);
@@ -251,6 +249,13 @@ export class Hud {
     ctx.setLineDash([10, 10]);
     ctx.stroke(route);
     ctx.setLineDash([]);
+    // Each inner vertex is a small corner mark, so the turns read clearly.
+    ctx.fillStyle = "rgba(232,230,227,0.8)";
+    pts.slice(1, -1).forEach((p) => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
     // Start and finish marks.
     const first = pts[0];
     const last = pts.at(-1);
@@ -268,6 +273,8 @@ export class Hud {
       ctx.stroke();
     }
     // The player's line.
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
     ctx.strokeStyle = "#c9a227";
     ctx.lineWidth = 6;
     ctx.beginPath();
