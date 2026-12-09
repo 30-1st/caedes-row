@@ -69,11 +69,11 @@ describe("the chase (D-09, D-41, D-44, D-89)", () => {
     expect(s.huntedX - s.hunterX).toBe(DEFAULT_CONFIG.round.startGapM);
   });
 
-  it("with no obstacles, a mid weapon's window opens near 21 s, once 5 m away", () => {
+  it("with no obstacles, a mid weapon's window opens near 15.5 s, once 5 m away (D-107 start gap)", () => {
     const s = runToWindow(startRound(setup("mid")));
     expect(s.phase).toBe("pick");
-    expect(s.t).toBeGreaterThan(19);
-    expect(s.t).toBeLessThan(23);
+    expect(s.t).toBeGreaterThan(14);
+    expect(s.t).toBeLessThan(17);
     expect(s.huntedX - s.hunterX).toBeLessThanOrEqual(5);
   });
 
@@ -266,7 +266,7 @@ describe("player traces (finishTrace)", () => {
   it("an unfinished player trace fails when its time runs out", () => {
     let s = startRound(setup("mid", [{ x: 14, tier: "simple" }]));
     while (s.huntedTrace === null) s = tickChase(s, DT, () => false);
-    for (let i = 0; i < 40; i++) s = tickChase(s, DT, () => false);
+    for (let i = 0; i < 80; i++) s = tickChase(s, DT, () => false);
     expect(s.stats.huntedTraceFails).toBe(1);
   });
 });

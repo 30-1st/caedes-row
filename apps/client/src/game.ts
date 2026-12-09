@@ -25,6 +25,7 @@ import {
   type ClassId,
   type Lineage,
   type ObstacleTier,
+  type TraceVerdict,
   type OpeningStep,
   type Panel,
   type PickOutcome,
@@ -35,7 +36,7 @@ import {
   type WeaponType,
 } from "../../../packages/rules/src/index";
 import { createBot, type AiLevel, type Bot } from "../../../sim/src/bots";
-import { kitFor, type Character } from "../../../sim/src/ritual";
+import { SIM, kitFor, type Character } from "../../../sim/src/ritual";
 import { LOOK } from "./look";
 
 const LOOK_SLOWMO = LOOK.slowMotion;
@@ -357,7 +358,7 @@ export class Game {
     tier: ObstacleTier,
     limitS: number,
     tolerance: number,
-  ): boolean => {
+  ): boolean | TraceVerdict => {
     if (who === this.myRole) {
       // The player draws the line; it fails unless finished in time (finishTrace).
       this.trace = {
@@ -372,7 +373,14 @@ export class Game {
       return false;
     }
     const wounded = who === "hunted" && this.round.hunted.wounded;
-    return this.rand() < this.bot.traceChance(tier, wounded, tolerance);
+    const success =
+      this.rand() < this.bot.traceChance(tier, wounded, tolerance);
+    // The AI traces at a natural pace and finishes early when it passes, as in the simulator.
+    const [lo, hi] = SIM.traceFinishShare;
+    return {
+      success,
+      finishS: success ? limitS * (lo + this.rand() * (hi - lo)) : limitS,
+    };
   };
 
   private stepChase(dt: number): void {

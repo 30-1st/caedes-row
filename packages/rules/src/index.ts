@@ -108,6 +108,7 @@ export {
   type RoundState,
   type RoundStats,
   type TraceJudge,
+  type TraceVerdict,
 } from "./round";
 export {
   activeEffect,

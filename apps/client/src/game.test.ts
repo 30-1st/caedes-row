@@ -73,13 +73,13 @@ describe("greybox practice ritual (Phase 3)", () => {
     }
   });
 
-  it("a pick not made within 2 s counts as no pick (D-38, D-93)", () => {
+  it("a pick not made within 4 s counts as no pick (D-38, D-93, D-107)", () => {
     const g = new Game(
       { lineage: "villain", classId: "hookhand", level: "easy" },
       seededRandom(9),
     );
     while (g.phase !== "pick") g.update(1 / 60);
-    for (let i = 0; i < 130; i++) g.update(1 / 60);
+    for (let i = 0; i < 250; i++) g.update(1 / 60);
     const after: string = g.phase;
     expect(["result", "chase", "roundEnd"]).toContain(after);
     expect(g.lastOutcome).not.toBeNull();
@@ -99,21 +99,23 @@ describe("greybox practice ritual (Phase 3)", () => {
 });
 
 describe("slow motion as a strike comes (presentation only)", () => {
-  it("eases toward slow motion by the pick, and the pick window still lasts 2 real seconds", () => {
+  it("eases toward slow motion by the pick, and the pick window still lasts 4 real seconds", () => {
     const g = new Game(
       { lineage: "executioner", classId: "chainbearer", level: "easy" },
-      seededRandom(21),
+      seededRandom(22),
     );
-    while (g.phase !== "pick") g.update(1 / 60);
+    let guard = 0;
+    while (g.phase !== "pick" && guard++ < 60 * 600) g.update(1 / 60);
+    expect(g.phase).toBe("pick");
     for (let i = 0; i < 30; i++) g.update(1 / 60);
     expect(g.timeScale).toBeLessThan(0.6);
-    // With no pick made, the window closes after about 2 s of real time (120 frames), not 2 s of slow time.
+    // With no pick made, the window closes after about 4 s of real time (240 frames), not 4 s of slow time.
     let frames = 30;
     while (g.phase === "pick") {
       g.update(1 / 60);
       frames++;
     }
-    expect(frames).toBeGreaterThan(115);
-    expect(frames).toBeLessThan(130);
+    expect(frames).toBeGreaterThan(235);
+    expect(frames).toBeLessThan(250);
   });
 });

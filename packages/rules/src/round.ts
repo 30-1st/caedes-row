@@ -119,7 +119,24 @@ export type TraceJudge = (
   tier: ObstacleTier,
   timeLimitS: number,
   toleranceBonus: number,
-) => boolean;
+) => boolean | TraceVerdict;
+
+/**
+ * A trace result known up front, with how long the tracer took. A trace slows you only while you are
+ * tracing (D-42): finishing early ends the slowdown; running out the clock costs the full time.
+ */
+export interface TraceVerdict {
+  readonly success: boolean;
+  readonly finishS: number;
+}
+
+const beginTrace = (limitS: number, verdict: boolean | TraceVerdict): Trace =>
+  typeof verdict === "boolean"
+    ? { leftS: limitS, success: verdict }
+    : {
+        leftS: Math.min(limitS, Math.max(0.05, verdict.finishS)),
+        success: verdict.success,
+      };
 
 /** D-37: a new round starts with full hearts; the hunted starts ahead by the starting gap. */
 export function startRound(
@@ -335,15 +352,10 @@ export function tickChase(
     nextForHunter.x <= hunterX
   ) {
     const limit = traceTimeLimitS(nextForHunter.tier, false, cfg);
-    hunterTrace = {
-      leftS: limit,
-      success: judge(
-        "hunter",
-        nextForHunter.tier,
-        limit,
-        fx.hunterToleranceBonus,
-      ),
-    };
+    hunterTrace = beginTrace(
+      limit,
+      judge("hunter", nextForHunter.tier, limit, fx.hunterToleranceBonus),
+    );
     hunterNext++;
   }
   let huntedNext = s.huntedNext;
@@ -361,15 +373,10 @@ export function tickChase(
     if (miasma !== 1) armed = { ...armed, hunter: null };
     const limit =
       traceTimeLimitS(nextForHunted.tier, hunted.wounded, cfg) * miasma;
-    huntedTrace = {
-      leftS: limit,
-      success: judge(
-        "hunted",
-        nextForHunted.tier,
-        limit,
-        fx.huntedToleranceBonus,
-      ),
-    };
+    huntedTrace = beginTrace(
+      limit,
+      judge("hunted", nextForHunted.tier, limit, fx.huntedToleranceBonus),
+    );
     huntedNext++;
   }
 

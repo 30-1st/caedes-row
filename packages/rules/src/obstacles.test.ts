@@ -18,7 +18,7 @@ const zigzag: TracePoint[] = [
 ];
 
 describe("obstacle tiers (D-55)", () => {
-  it("simple is 3 points in 1.5 s, medium 4 in 1.75 s, complex 5 or 6 in 2 s", () => {
+  it("simple is 3 points in 3 s, medium 4 in 3.5 s, complex 5 or 6 in 4 s (D-55, D-107)", () => {
     const rand = seededRandom(55);
     const complex = new Set<number>();
     for (let i = 0; i < 1000; i++) {
@@ -27,13 +27,13 @@ describe("obstacle tiers (D-55)", () => {
       complex.add(pointsForTier("complex", rand));
     }
     expect([...complex].sort()).toEqual([5, 6]);
-    expect(traceTimeLimitS("simple", false)).toBe(1.5);
-    expect(traceTimeLimitS("medium", false)).toBe(1.75);
-    expect(traceTimeLimitS("complex", false)).toBe(2);
+    expect(traceTimeLimitS("simple", false)).toBe(3);
+    expect(traceTimeLimitS("medium", false)).toBe(3.5);
+    expect(traceTimeLimitS("complex", false)).toBe(4);
   });
 
   it("a wounded hunted gets less time (D-36)", () => {
-    expect(traceTimeLimitS("complex", true)).toBeCloseTo(1.7, 6);
+    expect(traceTimeLimitS("complex", true)).toBeCloseTo(3.4, 6);
   });
 
   it("later rounds lean toward harder tiers", () => {
