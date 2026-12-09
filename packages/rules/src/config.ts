@@ -291,3 +291,31 @@ export const DEFAULT_CONFIG: RulesConfig = {
     heavy: { baseSpeedPenalty: 0.015, woundedSlowdownReduction: 0.75 },
   },
 };
+
+/** A partial config: any nested values to change, everything else kept. */
+export type ConfigPatch = { [key: string]: unknown };
+
+/**
+ * A config with a patch merged in (objects merge, everything else replaces). Used by the simulator's
+ * experiments and the client's dev panel (D-21); neither changes DEFAULT_CONFIG itself.
+ */
+export function withPatch(base: RulesConfig, patch: ConfigPatch): RulesConfig {
+  const merge = (a: unknown, b: unknown): unknown => {
+    if (
+      typeof a === "object" &&
+      a !== null &&
+      !Array.isArray(a) &&
+      typeof b === "object" &&
+      b !== null &&
+      !Array.isArray(b)
+    ) {
+      const out: Record<string, unknown> = {
+        ...(a as Record<string, unknown>),
+      };
+      for (const [k, v] of Object.entries(b)) out[k] = merge(out[k], v);
+      return out;
+    }
+    return b;
+  };
+  return merge(base, patch) as RulesConfig;
+}

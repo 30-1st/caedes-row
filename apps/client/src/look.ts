@@ -1,6 +1,6 @@
 // Caedes Row client: look settings. Created by Kymarli Fisher.
 // Every visual setting lives here, never hard-coded, so Khma can tune it (D-21). The in-game dev panel
-// with live sliders comes next in Phase 3 and edits these values.
+// (devpanel.ts, opened with ?dev=1) edits these values live.
 export const LOOK = {
   /** D-50: reduce-motion setting softens the camera's movement. */
   reduceMotion: false,
