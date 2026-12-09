@@ -4,33 +4,18 @@
 import {
   DEFAULT_CONFIG,
   SKILLS,
+  withPatch,
+  type ConfigPatch,
   type RulesConfig,
 } from "../../packages/rules/src/index";
 import { runAiLadder, runTournament, summarize } from "./report";
 import { SIM } from "./ritual";
 
-type Patch = { [k: string]: unknown };
+type Patch = ConfigPatch;
 
 /** Deep-merge a patch into a config (objects merge, everything else replaces). */
-export function patchConfig(base: RulesConfig, patch: Patch): RulesConfig {
-  const merge = (a: unknown, b: unknown): unknown => {
-    if (
-      typeof a === "object" &&
-      a !== null &&
-      typeof b === "object" &&
-      b !== null &&
-      !Array.isArray(b)
-    ) {
-      const out: Record<string, unknown> = {
-        ...(a as Record<string, unknown>),
-      };
-      for (const [k, v] of Object.entries(b)) out[k] = merge(out[k], v);
-      return out;
-    }
-    return b;
-  };
-  return merge(base, patch) as RulesConfig;
-}
+export const patchConfig = (base: RulesConfig, patch: Patch): RulesConfig =>
+  withPatch(base, patch);
 
 export interface Variant {
   readonly name: string;

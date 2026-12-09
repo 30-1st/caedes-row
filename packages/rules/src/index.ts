@@ -5,6 +5,8 @@ export const RULES_VERSION = "0.1.0";
 
 export {
   DEFAULT_CONFIG,
+  withPatch,
+  type ConfigPatch,
   type ArmorTier,
   type CombatConfig,
   type EconomyConfig,

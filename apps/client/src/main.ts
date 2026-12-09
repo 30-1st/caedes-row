@@ -2,12 +2,15 @@
 // Greybox practice (Phase 3): pick a lineage, class and AI level, then play a full ritual (D-48, D-87).
 import {
   CLASSES,
+  DEFAULT_CONFIG,
   LINEAGES,
   seededRandom,
   type ClassId,
   type Lineage,
 } from "../../../packages/rules/src/index";
 import type { AiLevel } from "../../../sim/src/bots";
+import { devEnabled, loadDevConfig, rulesFor } from "./devconfig";
+import { DevPanel } from "./devpanel";
 import { Game } from "./game";
 import { Hud } from "./hud";
 import { LOOK } from "./look";
@@ -28,6 +31,12 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 let game: Game | null = null;
 let hud: Hud | null = null;
+
+// D-21: the dev panel, only on a device where ?dev=1 was opened once.
+const devPanel = devEnabled(window.location.search)
+  ? new DevPanel(document.body, loadDevConfig(), () => game)
+  : null;
+let devRefreshS = 0;
 
 function resize(): void {
   scene.resize(window.innerWidth, window.innerHeight);
@@ -96,7 +105,11 @@ function showMenu(): void {
 
 function start(lineage: Lineage, classId: ClassId, level: AiLevel): void {
   const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
-  game = new Game({ lineage, classId, level }, seededRandom(seed));
+  game = new Game(
+    { lineage, classId, level },
+    seededRandom(seed),
+    devPanel ? rulesFor(devPanel.dev) : DEFAULT_CONFIG,
+  );
   hud = new Hud(ui, game, showMenu);
 }
 
@@ -105,6 +118,7 @@ function showOver(g: Game): void {
   box.className = "over";
   box.innerHTML = `<h2>${g.iWon ? "Ritual won" : "Ritual lost"}</h2>
     <p>You ${g.ritual.wins[g.myRole]} - ${g.ritual.wins[g.theirRole]} AI · practice pays no diamonds</p>
+    <p class="reads">Reads ${g.reads.read} · Saw through ${g.reads.sawThrough} · Baited ${g.reads.baited}</p>
     <button id="again">Play again</button>`;
   ui.appendChild(box);
   (box.querySelector("#again") as HTMLButtonElement).addEventListener(
@@ -127,6 +141,11 @@ function frame(now: number): void {
       showOver(game);
     }
     if (game.phase !== "over") overShown = false;
+  }
+  devRefreshS -= frameS;
+  if (devPanel && devRefreshS <= 0) {
+    devRefreshS = 0.5;
+    devPanel.render();
   }
   requestAnimationFrame(frame);
 }

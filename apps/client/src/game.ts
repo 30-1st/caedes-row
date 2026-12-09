@@ -31,6 +31,7 @@ import {
   type PickOutcome,
   type RitualState,
   type Role,
+  type RulesConfig,
   type RoundState,
   type TracePoint,
   type WeaponType,
@@ -38,6 +39,7 @@ import {
 import { createBot, type AiLevel, type Bot } from "../../../sim/src/bots";
 import { SIM, kitFor, type Character } from "../../../sim/src/ritual";
 import { LOOK } from "./look";
+import { readCue, type CueKind } from "./readcue";
 
 const LOOK_SLOWMO = LOOK.slowMotion;
 
@@ -72,6 +74,8 @@ export interface PickTask {
 
 export interface Flash {
   readonly text: string;
+  /** A second, smaller line: the read cue after a strike (D-108). */
+  readonly sub?: string;
   leftS: number;
 }
 
@@ -79,7 +83,8 @@ export type Phase =
   "opening" | "chase" | "pick" | "result" | "roundEnd" | "over";
 
 const DT = 1 / 60;
-const RESULT_S = 0.7;
+// D-108: long enough to read the cue line. The result pause stops the round clock, so this is presentation only.
+const RESULT_S = 1.3;
 const ROUND_END_S = 2.2;
 const OPENING_STEP_S = 1.4;
 
@@ -104,7 +109,8 @@ function tracePoints(tier: ObstacleTier, rand: () => number): TracePoint[] {
 }
 
 export class Game {
-  readonly cfg = DEFAULT_CONFIG;
+  /** The rules in play: the defaults, or the dev panel's values (D-21). */
+  cfg: RulesConfig;
   readonly rand: () => number;
   readonly me: Character;
   readonly them: Character;
@@ -123,11 +129,23 @@ export class Game {
   pick: PickTask | null = null;
   flash: Flash | null = null;
   lastOutcome: PickOutcome | null = null;
+  /** D-108: reads, seen-through baits and baits fallen for, tallied for the end screen. */
+  readonly reads: Record<CueKind, number> = {
+    read: 0,
+    sawThrough: 0,
+    baited: 0,
+    trusted: 0,
+    guess: 0,
+    fumble: 0,
+    slow: 0,
+  };
+  /** D-21 (dev panel): how long each of the player's picks took, in real seconds. */
+  readonly pickTimesS: number[] = [];
   phaseLeftS = 0;
   /**
    * Slow motion as a strike comes (Khma, greybox playtest): the chase eases to a fraction of real speed
    * as the hunter closes into range, stays slow through the pick and its result, then eases back.
-   * Presentation only: the rules clock just runs slower, and the 2 s pick stays 2 real seconds (D-93).
+   * Presentation only: the rules clock just runs slower, and the 4 s pick stays 4 real seconds (D-93, D-107).
    */
   timeScale = 1;
   /** Seconds of scaled time, for animation. */
@@ -143,7 +161,12 @@ export class Game {
   private prophecyLeft: number;
   private acc = 0;
 
-  constructor(choice: PlayerChoice, rand: () => number) {
+  constructor(
+    choice: PlayerChoice,
+    rand: () => number,
+    cfg: RulesConfig = DEFAULT_CONFIG,
+  ) {
+    this.cfg = cfg;
     this.rand = rand;
     this.level = choice.level;
     this.me = { lineage: choice.lineage, classId: choice.classId };
@@ -255,7 +278,7 @@ export class Game {
     if (this.phase === "chase") this.wheel = p;
   }
 
-  /** D-93: lock a panel inside the 2 s window. A pick is final once made. */
+  /** D-93: lock a panel inside the 4 s window (D-107). A pick is final once made. */
   choosePanel(p: Panel): void {
     if (
       this.phase !== "pick" ||
@@ -495,7 +518,17 @@ export class Game {
     this.theirLeansSeen.push(p.theirLean);
     this.round = r.state;
     this.lastOutcome = r.outcome;
+    if (myPick !== null) this.pickTimesS.push(p.elapsedS);
+    const cue = readCue(
+      this.myRole,
+      p.theirLean,
+      this.aiPick,
+      myPick,
+      r.outcome,
+    );
+    this.reads[cue.kind]++;
     this.flash = {
+      sub: cue.text,
       text:
         r.outcome === "hit"
           ? this.myRole === "hunter"

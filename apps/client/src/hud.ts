@@ -43,6 +43,8 @@ export class Hud {
   private readonly pickBar: HTMLElement;
   private readonly trace: HTMLCanvasElement;
   private readonly flash: HTMLElement;
+  private readonly flashText: HTMLElement;
+  private readonly flashSub: HTMLElement;
   private readonly banner: HTMLElement;
   private drawing = false;
 
@@ -59,6 +61,8 @@ export class Hud {
     this.role = el("div", "hud-role", root);
     this.banner = el("div", "banner", root);
     this.flash = el("div", "flash", root);
+    this.flashText = el("div", "flash-text", this.flash);
+    this.flashSub = el("div", "flash-sub", this.flash);
 
     const bottom = el("div", "hud-bottom", root);
     const wheel = el("div", "wheel", bottom);
@@ -185,7 +189,8 @@ export class Hud {
             : "";
     this.banner.classList.toggle("hidden", this.banner.textContent === "");
 
-    this.flash.textContent = g.flash?.text ?? "";
+    this.flashText.textContent = g.flash?.text ?? "";
+    this.flashSub.textContent = g.flash?.sub ?? "";
     this.flash.classList.toggle("hidden", g.flash === null);
 
     const pk = g.pick;
