@@ -144,6 +144,8 @@ export interface ObstacleConfig {
   /** D-55: tier odds in round 1 and in round 5; rounds between blend, so later rounds lean harder. Starting values. */
   tierWeightsFirstRound: Record<ObstacleTier, number>;
   tierWeightsLastRound: Record<ObstacleTier, number>;
+  /** D-55 with D-59's fixed spots: in the last round each spot steps up one tier this often. Starting value. */
+  laterRoundTierUpChance: number;
 }
 
 export interface EconomyConfig {
@@ -198,8 +200,9 @@ export const DEFAULT_CONFIG: RulesConfig = {
   },
   round: {
     // D-102 (15 to 13 m), D-105 (to 12.5 m), D-106 (to 17 m with fewer obstacles), D-107 (to 13.5 m once
-    // picks and traces took twice as long): balances the roles and gives each round a build-up.
-    startGapM: 13.5,
+    // picks and traces took twice as long), D-111 (to 14 m with the designed configurations): balances the
+    // roles and gives each round a build-up.
+    startGapM: 14,
   },
   angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 0 },
   // Run 05: 0.55 lets reading clearly beat luck (73% to 31%) without crushing new players (88% to 18% at 0.85).
@@ -266,6 +269,7 @@ export const DEFAULT_CONFIG: RulesConfig = {
     pacing: { calmSpacingM: 70, denseSpacingM: 45, jitter: 0.3 },
     tierWeightsFirstRound: { simple: 0.6, medium: 0.3, complex: 0.1 },
     tierWeightsLastRound: { simple: 0.2, medium: 0.4, complex: 0.4 },
+    laterRoundTierUpChance: 0.4,
   },
   economy: {
     earnings: { rankedWin: 15, rankedLoss: 5, firstWinOfDay: 10, practice: 0 },
