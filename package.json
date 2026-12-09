@@ -17,11 +17,13 @@
     "rules:summary": "tsx scripts/rules-summary.ts",
     "sim": "tsx sim/src/run.ts",
     "experiment": "tsx sim/src/experiment.ts",
+    "asset-check": "tsx scripts/asset-check.ts",
     "eval:push": "tsx --env-file-if-exists=.env scripts/push-eval.ts",
     "dev": "npm run dev -w @caedes/client",
     "build": "npm run build -w @caedes/client"
   },
   "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
     "@types/node": "^22.20.7",
     "prettier": "^3.3.0",
     "tsx": "^4.23.15",
