@@ -19,6 +19,9 @@ export class Scene {
   /** D-51: the hunter's shadow stain (a ground decal) and the hunted's head angle. */
   private readonly stain: THREE.Mesh;
   private readonly headArrow: THREE.Mesh;
+  /** D-91: the baptism ring and the life blessing (the hunter's weapon), placeholders in code. */
+  private readonly baptismRing: THREE.Mesh;
+  private readonly blessing: THREE.Mesh;
   private readonly obstacles = new THREE.Group();
   private obstacleKey = "";
   private camT = 0.5;
@@ -90,6 +93,53 @@ export class Scene {
       new THREE.MeshBasicMaterial({ color: 0xf2d27a, transparent: true }),
     );
     this.scene.add(this.headArrow);
+
+    const gold = (opacity: number) =>
+      new THREE.MeshBasicMaterial({
+        color: 0xf2d27a,
+        transparent: true,
+        opacity,
+        depthWrite: false,
+      });
+    this.baptismRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.75, 0.05, 8, 40),
+      gold(0),
+    );
+    this.baptismRing.rotation.x = Math.PI / 2;
+    this.blessing = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.7, 0.12),
+      gold(0),
+    );
+    this.scene.add(this.baptismRing, this.blessing);
+  }
+
+  /**
+   * D-91: the hunter's baptism. A ring of light comes down over the hunter, then the life blessing (the
+   * class weapon) shines in their hand. Placeholders until Khma approves the real effect (D-21).
+   */
+  private baptism(game: Game): void {
+    const step = game.phase === "opening" ? game.opening[0] : undefined;
+    const ring = this.baptismRing.material as THREE.MeshBasicMaterial;
+    const bless = this.blessing.material as THREE.MeshBasicMaterial;
+    if (step?.kind !== "baptism") {
+      ring.opacity = 0;
+      bless.opacity = 0;
+      return;
+    }
+    const p = game.openingProgress;
+    const h = this.hunter.position;
+    const descend = Math.min(1, p / 0.6);
+    this.baptismRing.position.set(
+      h.x,
+      3.4 - 3.1 * (1 - (1 - descend) ** 2),
+      h.z,
+    );
+    this.baptismRing.scale.setScalar(1 + 0.4 * Math.max(0, (p - 0.6) / 0.4));
+    ring.opacity = p < 0.85 ? 0.9 : 0.9 * (1 - (p - 0.85) / 0.15);
+    const shine = Math.max(0, (p - 0.5) / 0.5);
+    this.blessing.position.set(h.x + 0.38, 0.95, h.z + 0.15);
+    this.blessing.rotation.z = -0.5;
+    bless.opacity = shine * (0.6 + 0.4 * Math.sin(game.visualTime * 12) ** 2);
   }
 
   private runner(color: number): THREE.Group {
@@ -133,6 +183,7 @@ export class Scene {
 
   render(game: Game, frameS: number): void {
     this.syncObstacles(game);
+    this.baptism(game);
     const r = game.round;
     const vt = game.visualTime;
     const bob = (phase: number) => Math.abs(Math.sin(vt * 9 + phase)) * 0.08;
