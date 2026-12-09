@@ -91,7 +91,12 @@ const DT = 1 / 60;
 // D-108: long enough to read the cue line. The result pause stops the round clock, so this is presentation only.
 const RESULT_S = 1.3;
 const ROUND_END_S = 2.2;
-const OPENING_STEP_S = 1.4;
+/** D-91 opening effects: how long each step shows, in seconds. Presentation only. */
+const OPENING_S: Record<OpeningStep["kind"], number> = {
+  wheel: 2.6,
+  baptism: 2.2,
+  round: 0,
+};
 
 const otherLineages = (l: Lineage): Lineage[] =>
   (["villain", "executioner", "vigilante", "heretic"] as Lineage[]).filter(
@@ -127,7 +132,7 @@ export class Game {
   round!: RoundState;
   phase: Phase = "opening";
   opening: OpeningStep[];
-  openingLeftS = OPENING_STEP_S;
+  openingLeftS = 0;
   /** The player's Angle Wheel, set during the chase (D-52); it is the lean shown at the window. */
   wheel: Panel = "center";
   trace: TraceTask | null = null;
@@ -199,6 +204,7 @@ export class Game {
     this.weapon = weapon;
     this.bot = createBot(choice.level, rand);
     this.opening = openingSequence(roles, hunter.classId);
+    this.openingLeftS = OPENING_S[this.opening[0]?.kind ?? "round"];
     const hunted = this.myRole === "hunted" ? this.me : this.them;
     const fx = kitEffects(kitFor(hunter, "hunter"), kitFor(hunted, "hunted"));
     this.ritual = createRitual(
@@ -225,6 +231,13 @@ export class Game {
   get mySkill(): string | null {
     const fx = this.round.fx;
     return this.myRole === "hunter" ? fx.hunterActive : fx.huntedActive;
+  }
+
+  /** How far the current opening step has run, 0 to 1 (D-91 effects). */
+  get openingProgress(): number {
+    const kind = this.opening[0]?.kind ?? "round";
+    const total = OPENING_S[kind];
+    return total > 0 ? 1 - Math.max(0, this.openingLeftS) / total : 1;
   }
 
   get skillReady(): boolean {
@@ -356,7 +369,7 @@ export class Game {
         this.openingLeftS -= dt;
         if (this.openingLeftS <= 0) {
           this.opening = this.opening.slice(1);
-          this.openingLeftS = OPENING_STEP_S;
+          this.openingLeftS = OPENING_S[this.opening[0]?.kind ?? "round"];
           if ((this.opening[0]?.kind ?? "round") === "round")
             this.phase = "chase";
         }

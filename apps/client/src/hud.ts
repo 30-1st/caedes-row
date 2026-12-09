@@ -46,6 +46,9 @@ export class Hud {
   private readonly flashText: HTMLElement;
   private readonly flashSub: HTMLElement;
   private readonly banner: HTMLElement;
+  private readonly wheelFx: HTMLElement;
+  private readonly wheelDisc: SVGGElement;
+  private readonly wheelResult: HTMLElement;
   private drawing = false;
 
   constructor(
@@ -60,6 +63,24 @@ export class Hud {
     this.top = el("div", "hud-top", root);
     this.role = el("div", "hud-role", root);
     this.banner = el("div", "banner", root);
+    // D-32, D-91: the probability wheel. Heads hunts, tails is hunted; it lands on the toss already made.
+    this.wheelFx = el("div", "wheel-fx hidden", root);
+    this.wheelFx.innerHTML = `
+      <svg viewBox="-110 -125 220 240" width="220" height="240" aria-hidden="true">
+        <g class="wheel-disc">
+          <path d="M0,-100 A100,100 0 0,0 0,100 Z" fill="#7a1f24"/>
+          <path d="M0,-100 A100,100 0 0,1 0,100 Z" fill="#d8d2c4"/>
+          <circle r="100" fill="none" stroke="#c9a227" stroke-width="4"/>
+          <text x="-52" y="-6" text-anchor="middle" fill="#f4ead8" font-size="15" font-weight="700">HEADS</text>
+          <text x="-52" y="14" text-anchor="middle" fill="#f4ead8" font-size="12">Shikari</text>
+          <text x="52" y="-6" text-anchor="middle" fill="#2a1a12" font-size="15" font-weight="700">TAILS</text>
+          <text x="52" y="14" text-anchor="middle" fill="#2a1a12" font-size="12">Shikar</text>
+          <circle r="10" fill="#c9a227"/>
+        </g>
+        <path d="M-11,-122 L11,-122 L0,-100 Z" fill="#c9a227"/>
+      </svg>`;
+    this.wheelDisc = this.wheelFx.querySelector(".wheel-disc") as SVGGElement;
+    this.wheelResult = el("div", "wheel-result", this.wheelFx);
     this.flash = el("div", "flash", root);
     this.flashText = el("div", "flash-text", this.flash);
     this.flashSub = el("div", "flash-sub", this.flash);
@@ -175,13 +196,27 @@ export class Hud {
     this.skill.textContent = skillName(g.mySkill);
     this.skill.disabled = !g.skillReady;
 
-    // Opening placeholders (D-91).
+    // Opening effects (D-91): the wheel spins and lands on the toss; the baptism plays in the scene.
     const step = g.phase === "opening" ? g.opening[0] : undefined;
+    this.wheelFx.classList.toggle("hidden", step?.kind !== "wheel");
+    if (step?.kind === "wheel") {
+      const p = Math.min(1, g.openingProgress / 0.75);
+      const eased = 1 - (1 - p) ** 3;
+      const land =
+        (LOOK.reduceMotion ? 1 : 4) * 360 + (g.myRole === "hunter" ? 90 : -90);
+      this.wheelDisc.setAttribute("transform", `rotate(${eased * land})`);
+      this.wheelResult.textContent =
+        p >= 1
+          ? g.myRole === "hunter"
+            ? "Heads: you hunt (Shikari)"
+            : "Tails: you are hunted (Shikar)"
+          : "";
+    }
     this.banner.textContent =
       step?.kind === "wheel"
-        ? "The probability wheel turns…"
+        ? ""
         : step?.kind === "baptism"
-          ? `Baptism: the hunter receives the ${step.weapon} weapon`
+          ? `Baptism: the life blessing gives the hunter the ${step.weapon} weapon`
           : g.phase === "over"
             ? g.iWon
               ? "Ritual won"
