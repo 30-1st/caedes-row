@@ -4,6 +4,7 @@
 // Run: npm run rules:summary   (CI fails if docs/RULES.md is out of date)
 import { writeFileSync } from "node:fs";
 import {
+  MAPS,
   CLASSES,
   DEFAULT_CONFIG as C,
   LINEAGES,
@@ -193,7 +194,7 @@ out(
   "Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through its points, in order, before time runs out (D-03, D-10).",
 );
 out(
-  `- Each round the hunted starts ${C.round.startGapM} m ahead (*starting value*). Obstacles come about every ${C.obstacles.pacing.calmSpacingM} m in the calm first half and every ${C.obstacles.pacing.denseSpacingM} m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).`,
+  `- Each round the hunted starts ${C.round.startGapM} m ahead (*starting value*). Each ritual is on a random map (D-56): ${MAPS.map((m) => m.name).join(" or ")}. Each map has ${MAPS[0]?.configurations.length} designed obstacle configurations; a new one is drawn every round and mirrored half the time. Each fixes where obstacles go and each spot's tier, about 70 m apart in the calm first half and 45 m in the dense second half; in later rounds a spot steps up one tier up to ${C.obstacles.laterRoundTierUpChance * 100}% of the time (D-55, D-59, *starting values*).`,
 );
 out(
   "- An obstacle the hunted has passed and the hunter has not blocks the line for mid and long weapons (D-89). The pick window never opens during a trace.",

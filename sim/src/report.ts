@@ -77,6 +77,8 @@ export interface Summary {
   readonly hunterRitualWinPct: number;
   readonly hunterRitualWinPctRandomMirror: number;
   readonly hunterRoundWinPct: number;
+  /** D-59, D-73: hunter round wins on each designed obstacle configuration. */
+  readonly configHunterRoundPct: Record<string, number>;
   readonly lineageWinPct: Record<Lineage, number>;
   readonly classWinPct: Record<string, number>;
   readonly styleWinPct: Record<BotStyle, number>;
@@ -201,6 +203,15 @@ export function summarize(records: readonly RitualRecord[]): Summary {
       mirror.filter((r) => r.winner === "hunter").length,
       mirror.length,
     ),
+    configHunterRoundPct: Object.fromEntries(
+      [...new Set(rounds.map((r) => r.configuration))].sort().map((id) => {
+        const on = rounds.filter((r) => r.configuration === id);
+        return [
+          id,
+          pct(on.filter((r) => r.winner === "hunter").length, on.length),
+        ];
+      }),
+    ),
     hunterRoundWinPct: pct(
       rounds.filter((r) => r.winner === "hunter").length,
       rounds.length,
@@ -239,6 +250,13 @@ export function passLines(
   const drift = Math.max(
     ...Object.values(s.lineageWinPct).map((v) => Math.abs(v - 50)),
   );
+  /** D-73: how far the hunter's round wins on any one configuration stray from the hunter's round wins overall. */
+  const configEdge = Math.max(
+    0,
+    ...Object.values(s.configHunterRoundPct).map((v) =>
+      Math.abs(v - s.hunterRoundWinPct),
+    ),
+  );
   return [
     {
       line: "Each role wins 45 to 55% of rituals",
@@ -252,8 +270,8 @@ export function passLines(
     },
     {
       line: "No obstacle configuration gives either role more than a 5% edge",
-      value: "configurations arrive in Phase 5",
-      pass: null,
+      value: `worst edge ${configEdge.toFixed(1)} points (hunter round wins on one configuration against all)`,
+      pass: configEdge <= 5,
     },
     {
       line: "The round-1 loser still wins at least 25% of rituals",
@@ -305,6 +323,9 @@ export function toMarkdown(s: Summary, ladder: Ladder = []): string {
   );
   L.push("", "| Lineage | Win rate |", "|---|---|");
   for (const [k, v] of Object.entries(s.lineageWinPct))
+    L.push(`| ${k} | ${fmt(v)} |`);
+  L.push("", "| Obstacle configuration | Hunter wins the round |", "|---|---|");
+  for (const [k, v] of Object.entries(s.configHunterRoundPct))
     L.push(`| ${k} | ${fmt(v)} |`);
   L.push("", "| Class | Win rate |", "|---|---|");
   for (const [k, v] of Object.entries(s.classWinPct).sort())

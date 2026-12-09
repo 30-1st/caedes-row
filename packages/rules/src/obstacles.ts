@@ -104,6 +104,12 @@ export function tracingSpeedMultiplier(
 export interface Obstacle {
   readonly x: number;
   readonly tier: ObstacleTier;
+  /** D-59: what it looks like on this map (a spill, a market stall). */
+  readonly kind?: string;
+  /** D-59: the configuration is mirrored left to right; the trace route flips with it. */
+  readonly mirrored?: boolean;
+  /** D-59: the designed configuration it came from, so testing can check each one's balance. */
+  readonly configuration?: string;
 }
 
 /**

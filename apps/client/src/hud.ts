@@ -177,8 +177,8 @@ export class Hud {
       `You ${g.ritual.wins[g.myRole]} - ${g.ritual.wins[g.theirRole]} AI · ${hearts}`;
     this.role.textContent =
       g.myRole === "hunter"
-        ? `Shikari · ${CLASSES[g.me.classId].name} vs ${g.level} AI`
-        : `Shikar · ${CLASSES[g.me.classId].name} vs ${g.level} AI`;
+        ? `Shikari · ${CLASSES[g.me.classId].name} vs ${g.level} AI · ${g.map.name}`
+        : `Shikar · ${CLASSES[g.me.classId].name} vs ${g.level} AI · ${g.map.name}`;
 
     // D-53: each role gets its own overlay, both driven by the camera's gap value.
     // Panic beats like a heart that quickens as the hunter closes; Bloodrush builds steadily.

@@ -11,7 +11,11 @@ import {
   finishTrace,
   foresightReveal,
   kitEffects,
-  layObstacles,
+  layConfiguration,
+  mirrorTrace,
+  pickConfiguration,
+  pickMap,
+  type MapDef,
   lineageArmor,
   openingSequence,
   pointsForTier,
@@ -106,16 +110,18 @@ const classesOf = (l: Lineage): ClassId[] =>
   (Object.keys(CLASSES) as ClassId[]).filter((c) => CLASSES[c].lineage === l);
 
 /** Spread trace points over the pop-up so a line through them reads like a route (D-03). */
-function tracePoints(tier: ObstacleTier, rand: () => number): TracePoint[] {
+function tracePoints(
+  tier: ObstacleTier,
+  rand: () => number,
+  mirrored: boolean,
+): TracePoint[] {
   const n = pointsForTier(tier, rand);
   const pts: TracePoint[] = [];
   for (let i = 0; i < n; i++) {
     const x = 0.15 + (0.7 * i) / Math.max(1, n - 1);
     pts.push({ x, y: 0.2 + rand() * 0.6 });
   }
-  return rand() < 0.5
-    ? pts
-    : pts.map((p) => ({ x: 1 - p.x, y: p.y })).reverse();
+  return mirrored ? mirrorTrace(pts).reverse() : pts;
 }
 
 export class Game {
@@ -167,6 +173,11 @@ export class Game {
   private readonly myLeansSeen: Panel[] = [];
   private readonly theirLeansSeen: Panel[] = [];
   private readonly aiLeans: Panel[] = [];
+  /** D-56: this ritual's map; D-59: the configuration on the path this round. */
+  readonly map: MapDef;
+  private lastConfig: string | null = null;
+  /** D-59: the round's configuration is mirrored, so trace routes run the other way. */
+  private mirrored = false;
   /** Actives used and Prophecy left this ritual, kept by the shared rules (D-84, D-86). */
   private uses!: RitualUses;
   private acc = 0;
@@ -212,6 +223,7 @@ export class Game {
       fx.streakBonus ?? this.cfg.timer.huntedStreakBonus,
     );
     this.uses = newRitualUses(kitFor(hunted, "hunted"));
+    this.map = pickMap(rand);
     this.startRound();
   }
 
@@ -259,13 +271,18 @@ export class Game {
 
   private startRound(): void {
     const lengthS = this.ritual.roundLengths.at(-1) as number;
+    const draw = pickConfiguration(this.map, this.lastConfig, this.rand);
+    this.lastConfig = draw.configuration.id;
+    this.mirrored = draw.mirrored;
     this.round = startRound(
       {
         round: this.ritual.round,
         lengthS,
         hunterWeapon: this.weapon,
         huntedArmor: lineageArmor(this.hunted.lineage),
-        obstacles: layObstacles(
+        obstacles: layConfiguration(
+          this.map,
+          draw,
           this.ritual.round,
           lengthS,
           this.rand,
@@ -407,7 +424,7 @@ export class Game {
       // The player draws the line; it fails unless finished in time (finishTrace).
       this.trace = {
         tier,
-        points: tracePoints(tier, this.rand),
+        points: tracePoints(tier, this.rand, this.mirrored),
         limitS,
         toleranceBonus: tolerance,
         elapsedS: 0,

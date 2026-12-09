@@ -130,3 +130,15 @@ export {
   type KitOptions,
   type RitualUses,
 } from "./kit";
+export {
+  MAPS,
+  layConfiguration,
+  mapById,
+  pickConfiguration,
+  pickMap,
+  tierForRound,
+  type ConfigurationDraw,
+  type MapDef,
+  type MapId,
+  type ObstacleConfiguration,
+} from "./maps";

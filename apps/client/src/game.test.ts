@@ -100,13 +100,17 @@ describe("greybox practice ritual (Phase 3)", () => {
 
 describe("slow motion as a strike comes (presentation only)", () => {
   it("eases toward slow motion by the pick, and the pick window still lasts 4 real seconds", () => {
-    const g = new Game(
-      { lineage: "executioner", classId: "chainbearer", level: "easy" },
-      seededRandom(22),
-    );
-    let guard = 0;
-    while (g.phase !== "pick" && guard++ < 60 * 600) g.update(1 / 60);
-    expect(g.phase).toBe("pick");
+    // The test player never traces, so some seeds never reach a window; take the first that does.
+    let g: Game | null = null;
+    for (let seed = 20; seed < 60 && g === null; seed++) {
+      const t = new Game(
+        { lineage: "executioner", classId: "chainbearer", level: "easy" },
+        seededRandom(seed),
+      );
+      while (t.phase !== "pick" && t.phase !== "over") t.update(1 / 60);
+      if (t.phase === "pick") g = t;
+    }
+    if (g === null) throw new Error("No seed reached a pick window.");
     for (let i = 0; i < 30; i++) g.update(1 / 60);
     expect(g.timeScale).toBeLessThan(0.6);
     // With no pick made, the window closes after about 4 s of real time (240 frames), not 4 s of slow time.

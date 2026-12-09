@@ -11,7 +11,9 @@ import {
   foresightReveal,
   kitEffects,
   kitFor as rulesKitFor,
-  layObstacles,
+  layConfiguration,
+  pickConfiguration,
+  pickMap,
   newRitualUses,
   pressSkill,
   takeProphecy,
@@ -56,6 +58,8 @@ export type { Character };
 
 export interface RoundRecord {
   readonly round: number;
+  /** D-59: the designed obstacle configuration played this round. */
+  readonly configuration: string;
   readonly lengthS: number;
   readonly winner: Role;
   /** Seconds into the round when it ended. */
@@ -158,16 +162,28 @@ export function playRitual(
   const rounds: RoundRecord[] = [];
   let uses = newRitualUses(huntedKit, SIM.skills);
   let ritual = createRitual(cfg, streakBonus ?? cfg.timer.huntedStreakBonus);
+  // D-56: one map per ritual; D-59: a new configuration every round.
+  const map = pickMap(rand);
+  let lastConfig: string | null = null;
 
   while (ritual.winner === null) {
     const lengthS = ritual.roundLengths.at(-1) as number;
+    const draw = pickConfiguration(map, lastConfig, rand);
+    lastConfig = draw.configuration.id;
     let s = startRound(
       {
         round: ritual.round,
         lengthS,
         hunterWeapon: weapon,
         huntedArmor: lineageArmor(hunted.lineage),
-        obstacles: layObstacles(ritual.round, lengthS, rand, cfg),
+        obstacles: layConfiguration(
+          map,
+          draw,
+          ritual.round,
+          lengthS,
+          rand,
+          cfg,
+        ),
         hunterKit,
         huntedKit,
       },
@@ -276,6 +292,7 @@ export function playRitual(
     const winner = s.winner as Role;
     rounds.push({
       round: ritual.round,
+      configuration: draw.configuration.id,
       lengthS,
       winner,
       endedAtS: Math.min(s.t, lengthS),
