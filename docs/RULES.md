@@ -40,7 +40,7 @@ This rulebook is generated from the shared rules code (`packages/rules`) by `npm
 
 ## 4. The pick window and dodging
 
-- When the attack window opens, both players pick left, center or right within 2 s. Picks are locked before either is shown (D-76, D-93).
+- When the attack window opens, both players pick left, center or right within 4 s. Picks are locked before either is shown (D-76, D-93).
 - Same panel: hit, the hunted loses a heart. Different panel: dodge (D-39).
 - Hunted does not pick: counts as a hit. Hunter does not pick: counts as a miss (D-38).
 - Neither picks: neutral whiff. No heart lost, no distance gained, the window closes, and the hunter waits 2 s before the next attack window (D-100).
@@ -70,14 +70,14 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 ## 6. Obstacles
 
 Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through its points, in order, before time runs out (D-03, D-10).
-- Each round the hunted starts 12.5 m ahead (*starting value*). Obstacles come about every 45 m in the calm first half and every 25 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
+- Each round the hunted starts 13.5 m ahead (*starting value*). Obstacles come about every 70 m in the calm first half and every 45 m in the dense second half (D-59, *starting values* until the designed configurations in Phase 5).
 - An obstacle the hunted has passed and the hunter has not blocks the line for mid and long weapons (D-89). The pick window never opens during a trace.
 
 | Tier | Points | Time |
 |---|---|---|
-| Simple | 3 | 1.5 s |
-| Medium | 4 | 1.75 s |
-| Complex | 5 or 6 | 2 s |
+| Simple | 3 | 3 s |
+| Medium | 4 | 3.5 s |
+| Complex | 5 or 6 | 4 s |
 
 - Tier odds shift toward harder obstacles: round 1 is 60% simple, 30% medium, 10% complex; round 5 is 20%, 40%, 40% (D-55, *starting values*).
 - A trace must pass within 12% of the screen of each point (*starting value*).

@@ -24,7 +24,7 @@ export interface RulesConfig {
     minRoundS: number;
   };
   pick: {
-    /** D-93: both players have 2 s to pick a panel once the attack window opens. */
+    /** D-93, D-107: both players have 4 s to pick a panel once the attack window opens. */
     windowS: number;
     /** D-100: after a neutral whiff the hunter waits this long before the next attack window. */
     whiffCooldownS: number;
@@ -127,7 +127,7 @@ export interface CombatConfig {
 export type ObstacleTier = "simple" | "medium" | "complex";
 
 export interface ObstacleConfig {
-  /** D-55: points to trace and seconds allowed per tier. Complex picks 5 or 6 points. */
+  /** D-55, D-107: points to trace and seconds allowed per tier (D-107 doubled the times). Complex picks 5 or 6 points. */
   tiers: Record<
     ObstacleTier,
     { minPoints: number; maxPoints: number; timeS: number }
@@ -189,15 +189,17 @@ export const DEFAULT_CONFIG: RulesConfig = {
     minRoundS: 30,
   },
   pick: {
-    windowS: 2,
+    // D-107 (Khma, greybox playtest: more intentional): was 2 s.
+    windowS: 4,
     whiffCooldownS: 2,
   },
   dodge: {
     safetyTargetS: 10,
   },
   round: {
-    // D-102 tuning round 1 (was 15 m), D-105 tuning round 2 (was 13 m): balances the roles.
-    startGapM: 12.5,
+    // D-102 (15 to 13 m), D-105 (to 12.5 m), D-106 (to 17 m with fewer obstacles), D-107 (to 13.5 m once
+    // picks and traces took twice as long): balances the roles and gives each round a build-up.
+    startGapM: 13.5,
   },
   angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 0 },
   // Run 05: 0.55 lets reading clearly beat luck (73% to 31%) without crushing new players (88% to 18% at 0.85).
@@ -253,13 +255,15 @@ export const DEFAULT_CONFIG: RulesConfig = {
   },
   obstacles: {
     tiers: {
-      simple: { minPoints: 3, maxPoints: 3, timeS: 1.5 },
-      medium: { minPoints: 4, maxPoints: 4, timeS: 1.75 },
-      complex: { minPoints: 5, maxPoints: 6, timeS: 2 },
+      // D-107: trace times doubled (were 1.5 s, 1.75 s and 2 s).
+      simple: { minPoints: 3, maxPoints: 3, timeS: 3 },
+      medium: { minPoints: 4, maxPoints: 4, timeS: 3.5 },
+      complex: { minPoints: 5, maxPoints: 6, timeS: 4 },
     },
     traceToleranceNorm: 0.12,
     tracingSpeedMultiplier: 0.6,
-    pacing: { calmSpacingM: 45, denseSpacingM: 25, jitter: 0.3 },
+    // D-106 (Khma, greybox playtest: too many obstacles): was 45 m and 25 m.
+    pacing: { calmSpacingM: 70, denseSpacingM: 45, jitter: 0.3 },
     tierWeightsFirstRound: { simple: 0.6, medium: 0.3, complex: 0.1 },
     tierWeightsLastRound: { simple: 0.2, medium: 0.4, complex: 0.4 },
   },

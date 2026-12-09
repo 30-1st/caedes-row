@@ -9,7 +9,13 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
-  "include": ["packages/*/src/**/*.ts", "scripts/**/*.ts", "sim/src/**/*.ts"]
+  "include": [
+    "packages/*/src/**/*.ts",
+    "scripts/**/*.ts",
+    "sim/src/**/*.ts",
+    "apps/client/src/**/*.ts",
+    "apps/client/vite.config.ts"
+  ]
 }

@@ -34,8 +34,13 @@ import { createBot, type BotStyle } from "./bots";
 export const SIM = {
   /** Seconds per chase step. */
   dt: 0.05,
-  /** How long a bot's pick takes inside the 2 s window (D-93). Real players take longer. */
-  pickTimeS: 1,
+  /** How long a bot's pick takes inside the 4 s window (D-93, D-107). */
+  pickTimeS: 2,
+  /**
+   * A bot that passes a trace finishes in this share of the time allowed (D-107 doubled the time; bots
+   * still trace at about the old pace). A failed trace runs out the clock.
+   */
+  traceFinishShare: [0.4, 0.6] as const,
   /** Chance a late switch away from your lean misses the 2 s window, which loses the pick (D-38). */
   switchFailChance: 0.1,
   /** Whether characters bring their skills and traits (run 05 compares both). */
@@ -179,13 +184,20 @@ export function playRitual(
     const judge = (
       who: Role,
       tier: ObstacleTier,
-      _limit: number,
+      limit: number,
       tolerance: number,
-    ) =>
-      rand() <
-      (who === "hunter"
-        ? hunterBot.traceChance(tier, false, tolerance)
-        : huntedBot.traceChance(tier, s.hunted.wounded, tolerance));
+    ) => {
+      const success =
+        rand() <
+        (who === "hunter"
+          ? hunterBot.traceChance(tier, false, tolerance)
+          : huntedBot.traceChance(tier, s.hunted.wounded, tolerance));
+      const [lo, hi] = SIM.traceFinishShare;
+      return {
+        success,
+        finishS: success ? limit * (lo + rand() * (hi - lo)) : limit,
+      };
+    };
     let tracingS = 0;
     let switches = 0;
     let timeouts = 0;

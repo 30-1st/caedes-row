@@ -98,6 +98,7 @@ export {
   type RoleAssignment,
 } from "./roles";
 export {
+  finishTrace,
   resolveAttack,
   startRound,
   tellClarity,
@@ -107,6 +108,7 @@ export {
   type RoundState,
   type RoundStats,
   type TraceJudge,
+  type TraceVerdict,
 } from "./round";
 export {
   activeEffect,

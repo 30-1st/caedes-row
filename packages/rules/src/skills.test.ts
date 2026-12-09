@@ -106,7 +106,7 @@ describe("active skills (D-52, D-84; once per round is a starting value)", () =>
       "hunter",
     );
     while (s.huntedTrace === null) s = tickChase(s, DT, pass);
-    expect(s.huntedTrace.leftS).toBeCloseTo(1.5 * 0.8, 1);
+    expect(s.huntedTrace.leftS).toBeCloseTo(3 * 0.8, 1);
     expect(s.armed.hunter).toBeNull();
   });
 

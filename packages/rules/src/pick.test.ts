@@ -31,11 +31,11 @@ describe("the probability window (D-38, D-39, D-93)", () => {
     expect(DEFAULT_CONFIG.pick.whiffCooldownS).toBe(2);
   });
 
-  it("a pick counts only within the 2 s window (D-93)", () => {
+  it("a pick counts only within the 4 s window (D-93, D-107)", () => {
     expect(isPickInTime(0)).toBe(true);
-    expect(isPickInTime(1.99)).toBe(true);
-    expect(isPickInTime(2)).toBe(true);
-    expect(isPickInTime(2.01)).toBe(false);
+    expect(isPickInTime(3.99)).toBe(true);
+    expect(isPickInTime(4)).toBe(true);
+    expect(isPickInTime(4.01)).toBe(false);
     expect(isPickInTime(-0.1)).toBe(false);
   });
 
