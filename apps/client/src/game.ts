@@ -31,6 +31,7 @@ import {
   pressSkill,
   takeProphecy,
   type Character,
+  type Look,
   type RitualUses,
   withPatch,
   type ClassId,
@@ -62,6 +63,8 @@ export interface PlayerChoice {
   readonly tutorial?: boolean;
   /** D-84: the active and passive the player brings; empty slots take the starting skill. */
   readonly loadout?: readonly string[];
+  /** D-26, D-64: the player's look from the Customization Corner (cosmetic only). */
+  readonly look?: Look;
 }
 
 /**
@@ -201,6 +204,8 @@ export class Game {
   /** D-109: the tutorial plays bare, with no skills or traits on either side. */
   readonly tutorial: boolean;
   private loadout: readonly string[] = [];
+  /** The player's look, or null for the lineage's colors. */
+  readonly myLook: Look | null;
   private kit(c: Character, role: Role) {
     if (this.tutorial) return kitFor(c, role, { skills: false, traits: false });
     return kitFor(c, role, c === this.me ? { loadout: this.loadout } : {});
@@ -213,6 +218,7 @@ export class Game {
   ) {
     this.tutorial = choice.tutorial === true;
     this.loadout = choice.loadout ?? [];
+    this.myLook = choice.look ?? null;
     this.cfg = this.tutorial ? withPatch(cfg, TUTORIAL_PATCH) : cfg;
     this.rand = rand;
     this.level = this.tutorial ? "easy" : choice.level;

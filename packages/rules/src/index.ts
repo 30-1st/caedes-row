@@ -149,3 +149,13 @@ export {
   type MapId,
   type ObstacleConfiguration,
 } from "./maps";
+export {
+  COSMETICS,
+  COSMETIC_KINDS,
+  cosmeticById,
+  cosmeticPrice,
+  cosmeticsFor,
+  starterLook,
+  type CosmeticDef,
+  type Look,
+} from "./cosmetics";

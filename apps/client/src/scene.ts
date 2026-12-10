@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import type { Panel } from "../../../packages/rules/src/index";
 import type { Game } from "./game";
+import { lookColors } from "./corner";
 import { LOOK } from "./look";
 
 const PANEL_X: Record<Panel, number> = { left: -1, center: 0, right: 1 };
@@ -197,6 +198,13 @@ export class Scene {
       const c = S.lineages[lineage];
       (group.userData.skin as THREE.MeshLambertMaterial).color.setHex(c.base);
       (group.userData.neon as THREE.MeshBasicMaterial).color.setHex(c.accent);
+    }
+    // D-26, D-64: the player's own look from the Customization Corner.
+    if (game.myLook) {
+      const mine = game.myRole === "hunter" ? this.hunter : this.hunted;
+      const col = lookColors(game.me.lineage, game.myLook);
+      (mine.userData.skin as THREE.MeshLambertMaterial).color.setHex(col.body);
+      (mine.userData.neon as THREE.MeshBasicMaterial).color.setHex(col.neon);
     }
     const m = S.maps[game.map.id];
     (this.scene.background as THREE.Color).setHex(m.sky);

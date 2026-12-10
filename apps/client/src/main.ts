@@ -12,6 +12,7 @@ import {
   type Lineage,
 } from "../../../packages/rules/src/index";
 import type { AiLevel } from "../../../sim/src/bots";
+import { loadLook, openCorner } from "./corner";
 import { devEnabled, loadDevConfig, rulesFor } from "./devconfig";
 import { DevPanel } from "./devpanel";
 import { Game } from "./game";
@@ -165,6 +166,7 @@ function showMenu(firstTime = false): void {
       </select></label>
       <label class="check"><input type="checkbox" id="reduce" /> Reduce motion</label>
       <button id="start">${firstTime ? "Begin the tutorial" : "Begin the ritual"}</button>
+      ${firstTime ? "" : '<button class="secondary" id="corner">Customization Corner</button>'}
       ${firstTime ? "" : '<button class="link" id="tutorial">Replay the tutorial</button>'}
       <p class="help">Phone: tap the Angle Wheel to lean, tap a panel when the pick opens, drag through the points when an obstacle pops up.<br/>Desktop: arrow keys or A, W, D to lean and to pick, Space for your skill, mouse to trace.</p>
     </div>`;
@@ -229,6 +231,10 @@ function showMenu(firstTime = false): void {
     fillClasses();
     klass.selectedIndex = Math.floor(Math.random() * klass.options.length);
   };
+  const cornerBtn = document.getElementById("corner");
+  if (cornerBtn)
+    cornerBtn.onclick = () =>
+      openCorner(ui, klass.value as ClassId, () => showMenu());
   const replay = document.getElementById("tutorial");
   if (replay)
     replay.onclick = () => {
@@ -260,7 +266,7 @@ function start(
 ): void {
   const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
   game = new Game(
-    { lineage, classId, level, tutorial, loadout },
+    { lineage, classId, level, tutorial, loadout, look: loadLook(classId) },
     seededRandom(seed),
     devPanel ? rulesFor(devPanel.dev) : DEFAULT_CONFIG,
   );
