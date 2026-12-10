@@ -19,6 +19,9 @@ export class Scene {
   /** D-51: the hunter's shadow stain (a ground decal) and the hunted's head angle. */
   private readonly stain: THREE.Mesh;
   private readonly headArrow: THREE.Mesh;
+  private readonly pathMat: THREE.MeshLambertMaterial;
+  private readonly lineMat: THREE.MeshBasicMaterial;
+  private styleKey = "";
   /** D-91: the baptism ring and the life blessing (the hunter's weapon), placeholders in code. */
   private readonly baptismRing: THREE.Mesh;
   private readonly blessing: THREE.Mesh;
@@ -53,6 +56,8 @@ export class Scene {
     path.position.z = 580;
     this.scene.add(path);
     const lineMat = new THREE.MeshBasicMaterial({ color: 0x55555e });
+    this.pathMat = path.material as THREE.MeshLambertMaterial;
+    this.lineMat = lineMat;
     for (const x of [-3, 3]) {
       const line = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 1200), lineMat);
       line.rotation.x = -Math.PI / 2;
@@ -86,6 +91,18 @@ export class Scene {
       }),
     );
     this.stain.rotation.x = -Math.PI / 2;
+    // Dead by Daylight's red stain: a red edge around the hunter's shadow (Style Guide).
+    const edge = new THREE.Mesh(
+      new THREE.RingGeometry(0.3, 0.36, 28),
+      new THREE.MeshBasicMaterial({
+        color: LOOK.style.stainEdge,
+        transparent: true,
+        opacity: 0.85,
+        depthWrite: false,
+      }),
+    );
+    edge.position.z = 0.001;
+    this.stain.add(edge);
     this.scene.add(this.stain);
 
     this.headArrow = new THREE.Mesh(
@@ -144,18 +161,48 @@ export class Scene {
 
   private runner(color: number): THREE.Group {
     const g = new THREE.Group();
+    const skin = new THREE.MeshLambertMaterial({ color });
     const body = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.28, 1.1, 4, 10),
-      new THREE.MeshLambertMaterial({ color }),
+      skin,
     );
     body.position.y = 0.85;
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.2, 12, 10),
-      new THREE.MeshLambertMaterial({ color }),
-    );
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), skin);
     head.position.y = 1.65;
-    g.add(body, head);
+    // Style Guide: the lineage's neon as a chest band and a visor line (emissive, no lighting cost).
+    const neon = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const band = new THREE.Mesh(
+      new THREE.TorusGeometry(0.29, 0.035, 6, 20),
+      neon,
+    );
+    band.rotation.x = Math.PI / 2;
+    band.position.y = 1.15;
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.08), neon);
+    visor.position.set(0, 1.68, 0.17);
+    g.add(body, head, band, visor);
+    g.userData = { skin, neon };
     return g;
+  }
+
+  /** Paint the runners and the map from the Style Guide, once per ritual. */
+  private applyStyle(game: Game): void {
+    const key = `${game.hunter.lineage}:${game.hunted.lineage}:${game.map.id}`;
+    if (key === this.styleKey) return;
+    this.styleKey = key;
+    const S = LOOK.style;
+    for (const [group, lineage] of [
+      [this.hunter, game.hunter.lineage],
+      [this.hunted, game.hunted.lineage],
+    ] as const) {
+      const c = S.lineages[lineage];
+      (group.userData.skin as THREE.MeshLambertMaterial).color.setHex(c.base);
+      (group.userData.neon as THREE.MeshBasicMaterial).color.setHex(c.accent);
+    }
+    const m = S.maps[game.map.id];
+    (this.scene.background as THREE.Color).setHex(m.sky);
+    (this.scene.fog as THREE.Fog).color.setHex(m.sky);
+    this.pathMat.color.setHex(m.path);
+    this.lineMat.color.setHex(m.line);
   }
 
   resize(w: number, h: number): void {
@@ -183,6 +230,7 @@ export class Scene {
 
   render(game: Game, frameS: number): void {
     this.syncObstacles(game);
+    this.applyStyle(game);
     this.baptism(game);
     const r = game.round;
     const vt = game.visualTime;

@@ -40,4 +40,21 @@ export const LOOK = {
     /** D-53: strongest overlay opacity when the hunter is at attack range. */
     maxOpacity: 0.85,
   },
+  /**
+   * The Caedes Row Style Guide (D-21): night-city bases with one neon per lineage, a night look per map,
+   * and Dead by Daylight's red stain for the hunter's tell. Placeholder runners use these until the art.
+   */
+  style: {
+    lineages: {
+      villain: { base: 0x5a1218, accent: 0x7cff4f },
+      executioner: { base: 0x6b3a22, accent: 0xff7a1a },
+      vigilante: { base: 0x34506e, accent: 0x22e3ff },
+      heretic: { base: 0xd8d2c4, accent: 0xf2d27a },
+    },
+    maps: {
+      mareth: { sky: 0x0e1a22, path: 0x2b3238, line: 0xffd400 },
+      "ossaru-coast": { sky: 0x191712, path: 0x2a2620, line: 0xff3ea5 },
+    },
+    stainEdge: 0xff2a3d,
+  },
 };
