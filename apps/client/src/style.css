@@ -462,3 +462,117 @@ button:disabled {
 .loadout-pick {
   flex: 1 1 40%;
 }
+
+/* D-11, D-64: the Customization Corner. Cut-corner glass panels with a neon edge (Style Guide). */
+.menu button.secondary {
+  background: #1a1a1f;
+  border: 1px solid var(--gold);
+  color: #f4ead8;
+}
+.corner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(10px, env(safe-area-inset-top)) 12px 12px;
+  background: #0c0c0e;
+  color: #ddd6cb;
+  overflow-y: auto;
+}
+.corner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.corner-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.corner-head .link {
+  background: none;
+  border: none;
+  color: #a9a39a;
+  text-decoration: underline;
+}
+.corner-who {
+  color: var(--gold);
+  font-size: 0.85rem;
+}
+.corner-view {
+  width: 100%;
+  height: min(42vh, 360px);
+  margin: 8px 0;
+  border-radius: 12px;
+}
+.corner-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+.corner-tabs button {
+  flex: 0 0 auto;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #333;
+  background: #16161a;
+  color: #ddd6cb;
+}
+.corner-tabs button.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.corner-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.corner-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1px solid #2a2a30;
+  background: #141418;
+  color: #ddd6cb;
+  text-align: left;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 10px) 0,
+    100% 10px,
+    100% 100%,
+    10px 100%,
+    0 calc(100% - 10px)
+  );
+}
+.corner-item.on {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.corner-item i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #333;
+  flex: 0 0 auto;
+}
+.corner-item span {
+  flex: 1;
+  font-size: 0.85rem;
+}
+.corner-item em {
+  font-style: normal;
+  font-size: 0.75rem;
+  color: var(--gold);
+}
+.corner-note {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  color: #8a857e;
+}
