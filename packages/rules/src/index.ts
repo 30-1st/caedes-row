@@ -62,6 +62,12 @@ export {
   ritualPayout,
   skillUnlockCost,
   type RosterCharacter,
+  purchase,
+  startingInventory,
+  type CosmeticKind,
+  type Inventory,
+  type Purchase,
+  type PurchaseResult,
 } from "./economy";
 export {
   layObstacles,
