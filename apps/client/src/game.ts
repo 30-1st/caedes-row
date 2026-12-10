@@ -19,6 +19,7 @@ import {
   lineageArmor,
   openingSequence,
   pointsForTier,
+  traceTimeLimitS,
   recordRoundWin,
   resolveAttack,
   startRound,
@@ -59,6 +60,8 @@ export interface PlayerChoice {
   readonly level: AiLevel;
   /** D-63, D-109, D-112: the first-time tutorial ritual, bare and short. */
   readonly tutorial?: boolean;
+  /** D-84: the active and passive the player brings; empty slots take the starting skill. */
+  readonly loadout?: readonly string[];
 }
 
 /**
@@ -126,8 +129,10 @@ function tracePoints(
   tier: ObstacleTier,
   rand: () => number,
   mirrored: boolean,
+  extraPoints = 0,
 ): TracePoint[] {
-  const n = pointsForTier(tier, rand);
+  // Dread (D-113) adds points to the hunted's next trace.
+  const n = pointsForTier(tier, rand) + extraPoints;
   const pts: TracePoint[] = [];
   for (let i = 0; i < n; i++) {
     const x = 0.15 + (0.7 * i) / Math.max(1, n - 1);
@@ -195,12 +200,10 @@ export class Game {
   private acc = 0;
   /** D-109: the tutorial plays bare, with no skills or traits on either side. */
   readonly tutorial: boolean;
+  private loadout: readonly string[] = [];
   private kit(c: Character, role: Role) {
-    return kitFor(
-      c,
-      role,
-      this.tutorial ? { skills: false, traits: false } : {},
-    );
+    if (this.tutorial) return kitFor(c, role, { skills: false, traits: false });
+    return kitFor(c, role, c === this.me ? { loadout: this.loadout } : {});
   }
 
   constructor(
@@ -209,6 +212,7 @@ export class Game {
     cfg: RulesConfig = DEFAULT_CONFIG,
   ) {
     this.tutorial = choice.tutorial === true;
+    this.loadout = choice.loadout ?? [];
     this.cfg = this.tutorial ? withPatch(cfg, TUTORIAL_PATCH) : cfg;
     this.rand = rand;
     this.level = this.tutorial ? "easy" : choice.level;
@@ -291,7 +295,10 @@ export class Game {
   }
 
   get rangeM(): number {
-    return this.cfg.combat.weapons[this.weapon].rangeM;
+    return (
+      this.cfg.combat.weapons[this.weapon].rangeM +
+      (this.weapon === "mid" ? this.round.fx.midRangeBonusM : 0)
+    );
   }
 
   private startRound(): void {
@@ -330,6 +337,7 @@ export class Game {
       this.round,
       this.myRole,
       this.uses,
+      this.cfg,
     ));
     if (this.round.activeUsed[this.myRole] && !before) {
       this.flash = { text: `Skill: ${this.mySkill ?? ""}`, leftS: 0.9 };
@@ -444,12 +452,13 @@ export class Game {
     tier: ObstacleTier,
     limitS: number,
     tolerance: number,
+    extraPoints = 0,
   ): boolean | TraceVerdict => {
     if (who === this.myRole) {
       // The player draws the line; it fails unless finished in time (finishTrace).
       this.trace = {
         tier,
-        points: tracePoints(tier, this.rand, this.mirrored),
+        points: tracePoints(tier, this.rand, this.mirrored, extraPoints),
         limitS,
         toleranceBonus: tolerance,
         elapsedS: 0,
@@ -459,8 +468,13 @@ export class Game {
       return false;
     }
     const wounded = who === "hunted" && this.round.hunted.wounded;
-    const success =
-      this.rand() < this.bot.traceChance(tier, wounded, tolerance);
+    // As in the simulator: less time or extra points (D-113) cost the AI accuracy.
+    const usual = traceTimeLimitS(tier, wounded, this.cfg);
+    const chance =
+      this.bot.traceChance(tier, wounded, tolerance) +
+      SIM.traceTimeSensitivity * (limitS / usual - 1) -
+      extraPoints * SIM.extraPointPenalty;
+    const success = this.rand() < Math.min(0.99, chance);
     // The AI traces at a natural pace and finishes early when it passes, as in the simulator.
     const [lo, hi] = SIM.traceFinishShare;
     return {
@@ -484,6 +498,22 @@ export class Game {
       this.judge,
       this.cfg,
     );
+    // Reel In (D-113): the AI hunter pulls when a short pull would bring the player into range.
+    if (
+      this.round.phase === "chase" &&
+      this.theirRole === "hunter" &&
+      this.round.fx.hunterActive === "reel-in" &&
+      !this.round.activeUsed.hunter
+    ) {
+      const beyond = this.gapM - this.rangeM;
+      if (beyond > 0 && beyond <= 1.5)
+        ({ state: this.round, uses: this.uses } = pressSkill(
+          this.round,
+          "hunter",
+          this.uses,
+          this.cfg,
+        ));
+    }
     if (this.round.phase === "pick") this.openWindow();
     else if (this.round.phase === "over") this.endRound();
   }
@@ -510,6 +540,7 @@ export class Game {
       this.round,
       this.theirRole,
       this.uses,
+      this.cfg,
     ));
     // Prophecy (D-86) belongs to the Heretic hunted, whether that is the player or the AI.
     let prophecy: boolean;
@@ -553,9 +584,14 @@ export class Game {
     this.aiPick = aiPick;
     this.myLeansSeen.push(seenByAi);
     this.aiLeans.push(this.aiLean);
+    // Throw Off (D-113): an AI hunted shows the player a random lean this window.
+    const shownLean =
+      this.myRole === "hunter" && this.round.armed.hunted === "throw-off"
+        ? (PANELS[Math.floor(this.rand() * 3)] as Panel)
+        : this.aiLean;
     this.pick = {
       myLean: this.wheel,
-      theirLean: this.aiLean,
+      theirLean: shownLean,
       brightness: myClarity,
       flicker: this.myRole === "hunter" ? this.round.fx.huntedTellFlicker : 0,
       safe,

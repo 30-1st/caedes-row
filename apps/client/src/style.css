@@ -440,3 +440,25 @@ button:disabled {
 .skill-btn.hidden {
   display: none;
 }
+
+/* D-84: loadout pick. */
+.loadout {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #ddd6cb;
+}
+.loadout-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.loadout-row span {
+  color: var(--gold);
+  font-weight: 600;
+}
+.loadout-pick {
+  flex: 1 1 40%;
+}

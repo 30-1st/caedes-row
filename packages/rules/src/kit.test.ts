@@ -24,26 +24,31 @@ const round = (huntedSkills: string[], wounded = false): RoundState => {
 };
 
 describe("kits (D-84, D-86)", () => {
-  it("a kit holds the class's skills for the role played, and can leave skills out", () => {
+  it("a kit holds one active and one passive for the role played: the starting set unless a loadout picks", () => {
+    const prophet = { lineage: "heretic", classId: "prophet" } as const;
+    expect(kitFor(prophet, "hunted").skills).toEqual(["foresight", "doubt"]);
     expect(
-      kitFor({ lineage: "heretic", classId: "prophet" }, "hunted").skills,
-    ).toEqual(["foresight", "doubt"]);
+      kitFor(prophet, "hunted", { loadout: ["omen", "faithful"] }).skills,
+    ).toEqual(["omen", "faithful"]);
+    expect(kitFor(prophet, "hunted", { loadout: ["omen"] }).skills).toEqual([
+      "omen",
+      "doubt",
+    ]);
+    expect(kitFor(prophet, "hunted", { loadout: ["drag"] }).skills).toEqual([
+      "foresight",
+      "doubt",
+    ]);
     expect(
       kitFor({ lineage: "villain", classId: "hookhand" }, "hunter").skills,
-    ).toEqual(["snag"]);
+    ).toEqual(["snag", "barbed-hook"]);
     expect(
-      kitFor({ lineage: "villain", classId: "hookhand" }, "hunted").skills,
-    ).toEqual(["slip-the-hook"]);
-    expect(
-      kitFor({ lineage: "heretic", classId: "prophet" }, "hunted", {
-        skills: false,
-      }).skills,
-    ).toEqual([]);
-    expect(
-      kitFor({ lineage: "heretic", classId: "prophet" }, "hunted", {
-        exclude: ["doubt"],
-      }).skills,
-    ).toEqual(["foresight"]);
+      kitFor({ lineage: "villain", classId: "plaguebringer" }, "hunted").skills,
+    ).toEqual(["plague-cloud", "carrier"]);
+    expect(kitFor(prophet, "hunted", { skills: false }).skills).toEqual([]);
+    expect(kitFor(prophet, "hunted", { exclude: ["doubt"] }).skills).toEqual([
+      "foresight",
+      "faithful",
+    ]);
   });
 
   it("only hunting classes have a weapon", () => {

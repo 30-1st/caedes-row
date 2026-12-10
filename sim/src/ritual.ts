@@ -11,6 +11,8 @@ import {
   foresightReveal,
   kitEffects,
   kitFor as rulesKitFor,
+  skillOptions,
+  traceTimeLimitS,
   layConfiguration,
   pickConfiguration,
   pickMap,
@@ -46,7 +48,15 @@ export const SIM = {
    * still trace at about the old pace). A failed trace runs out the clock.
    */
   traceFinishShare: [0.4, 0.6] as const,
-  /** Chance a late switch away from your lean misses the 2 s window, which loses the pick (D-38). */
+  /**
+   * Trace time pressure (D-113): each 10% less time than usual costs this much success chance /10, more
+   * time helps the same way; each extra point (Dread) costs `extraPointPenalty`. Simulator assumptions.
+   */
+  traceTimeSensitivity: 0.5,
+  extraPointPenalty: 0.06,
+  /** Bots bring a random loadout (one of each kind), so every skill is measured (D-84, D-113). */
+  randomLoadout: true,
+  /** Chance a late switch away from your lean misses the 4 s window, which loses the pick (D-38). */
   switchFailChance: 0.1,
   /** Whether characters bring their skills and traits (run 05 compares both). */
   skills: true,
@@ -80,6 +90,9 @@ export interface RitualRecord {
   readonly hunter: Character;
   readonly hunted: Character;
   readonly coinTossed: boolean;
+  /** The skills each side brought (D-84), so testing can weigh each one. */
+  readonly hunterSkills: readonly string[];
+  readonly huntedSkills: readonly string[];
   readonly rounds: readonly RoundRecord[];
 }
 
@@ -110,10 +123,20 @@ export function drawPair(rand: () => number): [Character, Character] {
  * D-84: the kit a character brings for the role it plays: its class's starting skills for that role
  * (at most one active and one passive in the starting set), all unlocked, plus its lineage trait.
  */
-export function kitFor(c: Character, role: Role): Kit {
+export function kitFor(c: Character, role: Role, rand?: () => number): Kit {
+  const pickOne = (ids: string[]) =>
+    rand && ids.length > 0 ? ids[Math.floor(rand() * ids.length)] : undefined;
+  const opts = skillOptions(c.classId, role);
+  const loadout =
+    SIM.randomLoadout && rand
+      ? [pickOne(opts.actives), pickOne(opts.passives)].filter(
+          (id): id is string => id !== undefined,
+        )
+      : undefined;
   return rulesKitFor(c, role, {
     skills: SIM.skills,
     exclude: SIM.excludeSkills,
+    ...(loadout ? { loadout } : {}),
   });
 }
 
@@ -148,8 +171,8 @@ export function playRitual(
   const huntedBot = createBot(huntedStyle, rand);
   const weapon = CLASSES[hunter.classId].weapon;
   if (weapon === null) throw new Error("The hunter has no weapon.");
-  const hunterKit = kitFor(hunter, "hunter");
-  const huntedKit = kitFor(hunted, "hunted");
+  const hunterKit = kitFor(hunter, "hunter", rand);
+  const huntedKit = kitFor(hunted, "hunted", rand);
   const streakBonus = kitEffects(hunterKit, huntedKit).streakBonus;
 
   const hunterPicks: Panel[] = [];
@@ -194,12 +217,19 @@ export function playRitual(
       tier: ObstacleTier,
       limit: number,
       tolerance: number,
+      extraPoints = 0,
     ) => {
-      const success =
-        rand() <
+      const wounded = who === "hunted" && s.hunted.wounded;
+      // Less time than usual (Miasma, Plague Cloud) or more (Faithful, Martyr's Calm) shifts the odds.
+      const usual = traceTimeLimitS(tier, wounded, cfg);
+      const pressure = SIM.traceTimeSensitivity * (limit / usual - 1);
+      const chance =
         (who === "hunter"
           ? hunterBot.traceChance(tier, false, tolerance)
-          : huntedBot.traceChance(tier, s.hunted.wounded, tolerance));
+          : huntedBot.traceChance(tier, wounded, tolerance)) +
+        pressure -
+        extraPoints * SIM.extraPointPenalty;
+      const success = rand() < Math.min(0.99, chance);
       const [lo, hi] = SIM.traceFinishShare;
       return {
         success,
@@ -214,11 +244,25 @@ export function playRitual(
         if (s.hunterTrace !== null || s.huntedTrace !== null)
           tracingS += SIM.dt;
         s = tickChase(s, SIM.dt, judge, cfg);
+        // Reel In (D-113): a bot presses it when a short pull would bring the hunted into range.
+        if (
+          s.phase === "chase" &&
+          s.fx.hunterActive === "reel-in" &&
+          !s.activeUsed.hunter
+        ) {
+          const range =
+            cfg.combat.weapons[s.setup.hunterWeapon].rangeM +
+            (s.setup.hunterWeapon === "mid" ? s.fx.midRangeBonusM : 0);
+          const beyond = s.huntedX - s.hunterX - range;
+          if (beyond > 0 && beyond <= 1.5)
+            ({ state: s, uses } = pressSkill(s, "hunter", uses, cfg));
+        }
         continue;
       }
       // D-52: each side presses its skill button at its first window of the round (sim policy).
       for (const who of ["hunter", "hunted"] as const)
-        ({ state: s, uses } = pressSkill(s, who, uses));
+        if (who === "hunter" && s.fx.hunterActive === "reel-in") continue;
+        else ({ state: s, uses } = pressSkill(s, who, uses, cfg));
 
       const hunterCtx = {
         role: "hunter" as const,
@@ -312,6 +356,8 @@ export function playRitual(
     hunter,
     hunted,
     coinTossed: roles.coinTossed,
+    hunterSkills: hunterKit.skills,
+    huntedSkills: huntedKit.skills,
     rounds,
   };
 }

@@ -69,11 +69,12 @@ describe("the chase (D-09, D-41, D-44, D-89)", () => {
     expect(s.huntedX - s.hunterX).toBe(DEFAULT_CONFIG.round.startGapM);
   });
 
-  it("with no obstacles, a mid weapon's window opens near 15.5 s, once 5 m away (D-107 start gap)", () => {
+  it("with no obstacles, a mid weapon's window opens once 5 m away, about 2 s per metre of start gap beyond range", () => {
     const s = runToWindow(startRound(setup("mid")));
     expect(s.phase).toBe("pick");
-    expect(s.t).toBeGreaterThan(14);
-    expect(s.t).toBeLessThan(17);
+    const closeS = (DEFAULT_CONFIG.round.startGapM - 5) / 0.5;
+    expect(s.t).toBeGreaterThan(closeS * 0.85);
+    expect(s.t).toBeLessThan(closeS * 1.15);
     expect(s.huntedX - s.hunterX).toBeLessThanOrEqual(5);
   });
 
