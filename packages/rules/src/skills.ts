@@ -11,6 +11,8 @@ import type { Lineage } from "./roles";
 export interface Kit {
   readonly lineage: Lineage;
   readonly skills: readonly string[];
+  /** D-86 traits are on unless this is false (D-109: the tutorial ritual plays without them). */
+  readonly traits?: boolean;
 }
 
 const effectOf = (id: string): Readonly<Record<string, number>> =>
@@ -54,18 +56,21 @@ export function kitEffects(hunter?: Kit, hunted?: Kit): KitEffects {
   const villainTrait = TRAITS.villain.effect;
   const executionerTrait = TRAITS.executioner.effect;
   const vigilanteTrait = TRAITS.vigilante.effect;
+  /** The lineage whose trait applies, or null when traits are off (D-109). */
+  const trait = (kit?: Kit) =>
+    kit && kit.traits !== false ? kit.lineage : null;
   const activeOf = (kit?: Kit) =>
     kit?.skills.find(
       (id) => SKILLS.find((s) => s.id === id)?.kind === "active",
     ) ?? null;
   const bleedBase =
-    hunter?.lineage === "villain" ? (villainTrait.bleedTrailS ?? 0) : 0;
+    trait(hunter) === "villain" ? (villainTrait.bleedTrailS ?? 0) : 0;
   return {
     missStaggerMultiplier: has(hunter, "relentless")
       ? (effectOf("relentless").missStaggerMultiplier ?? 1)
       : 1,
     hunterStumbleMultiplier:
-      hunter?.lineage === "executioner"
+      trait(hunter) === "executioner"
         ? (executionerTrait.stumbleDurationMultiplier ?? 1)
         : 1,
     huntedStumbleMultiplier: has(hunted, "cut-loose")
@@ -78,11 +83,11 @@ export function kitEffects(hunter?: Kit, hunted?: Kit): KitEffects {
       ? (effectOf("brace").woundedSlowdownReduction ?? 0)
       : 0,
     hunterToleranceBonus:
-      hunter?.lineage === "vigilante"
+      trait(hunter) === "vigilante"
         ? (vigilanteTrait.traceToleranceBonus ?? 0)
         : 0,
     huntedToleranceBonus:
-      hunted?.lineage === "vigilante"
+      trait(hunted) === "vigilante"
         ? (vigilanteTrait.traceToleranceBonus ?? 0)
         : 0,
     bleedS:
@@ -94,7 +99,7 @@ export function kitEffects(hunter?: Kit, hunted?: Kit): KitEffects {
         : 0,
     bleedSlowMultiplier: villainTrait.bleedSlowMultiplier ?? 1,
     plagueSlowS:
-      hunted?.lineage === "villain" ? (villainTrait.hitSlowsHunterS ?? 0) : 0,
+      trait(hunted) === "villain" ? (villainTrait.hitSlowsHunterS ?? 0) : 0,
     plagueSlowMultiplier: villainTrait.hitSlowsHunterMultiplier ?? 1,
     huntedTellFlicker: has(hunted, "doubt")
       ? (effectOf("doubt").tellFlickerChance ?? 0)

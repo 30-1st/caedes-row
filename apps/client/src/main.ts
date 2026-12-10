@@ -51,24 +51,93 @@ window.addEventListener("keydown", (e) => {
   hud.key(e.code);
 });
 
-function showMenu(): void {
+// D-25, D-63: first-time flow: intro, splash screens, lineage and class pick, then the tutorial ritual.
+const ONBOARDED_KEY = "caedes.onboarded";
+const isOnboarded = (): boolean => {
+  try {
+    return window.localStorage.getItem(ONBOARDED_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const setOnboarded = (done: boolean): void => {
+  try {
+    if (done) window.localStorage.setItem(ONBOARDED_KEY, "1");
+    else window.localStorage.removeItem(ONBOARDED_KEY);
+  } catch {
+    // Storage blocked: the flow simply shows again next visit.
+  }
+};
+
+const SPLASHES = [
+  {
+    title: "One hunts. One is hunted.",
+    body: "The Shikari chases and the Shikar runs, down one straight path. A ritual is best of 5 rounds.",
+  },
+  {
+    title: "Read them, then pick.",
+    body: "When the hunter closes in, both pick a panel at once. Same panel: a hit. Different: a dodge. Leans give hints, and bluffs.",
+  },
+  {
+    title: "Keep your pace.",
+    body: "Obstacles pop up as lines to trace. A clean line keeps you running; a miss costs ground.",
+  },
+];
+
+function screen(html: string): void {
+  game = null;
+  hud?.destroy();
+  hud = null;
+  ui.innerHTML = `<div class="menu">${html}</div>`;
+}
+
+function showIntro(): void {
+  screen(`
+    <h1>CAEDES ROW</h1>
+    <p class="sub">A ritual between the hunter and the hunted.</p>
+    <button id="next">Continue</button>
+    <button class="link" id="skip">Skip the intro</button>`);
+  (document.getElementById("next") as HTMLButtonElement).onclick = () =>
+    showSplash(0);
+  (document.getElementById("skip") as HTMLButtonElement).onclick = () =>
+    showMenu(true);
+}
+
+function showSplash(i: number): void {
+  const s = SPLASHES[i];
+  if (!s) return showMenu(true);
+  screen(`
+    <p class="sub">${i + 1} of ${SPLASHES.length}</p>
+    <h2>${s.title}</h2>
+    <p class="splash">${s.body}</p>
+    <button id="next">${i + 1 < SPLASHES.length ? "Next" : "Choose your character"}</button>
+    <button class="link" id="skip">Skip</button>`);
+  (document.getElementById("next") as HTMLButtonElement).onclick = () =>
+    showSplash(i + 1);
+  (document.getElementById("skip") as HTMLButtonElement).onclick = () =>
+    showMenu(true);
+}
+
+function showMenu(firstTime = false): void {
   game = null;
   hud?.destroy();
   hud = null;
   ui.innerHTML = `
     <div class="menu">
       <h1>CAEDES ROW</h1>
-      <p class="sub">Practice ritual · greybox</p>
+      <p class="sub">${firstTime ? "Choose your lineage and class" : "Practice ritual · greybox"}</p>
       <label>Lineage<select id="lineage"></select></label>
       <p class="note" id="lineage-note"></p>
       <label>Class<select id="class"></select></label>
-      <label>AI level<select id="level">
+      <button class="link" id="random">Randomize</button>
+      <label class="${firstTime ? "hidden" : ""}">AI level<select id="level">
         <option value="easy">Easy</option>
         <option value="medium" selected>Medium</option>
         <option value="hard">Hard</option>
       </select></label>
       <label class="check"><input type="checkbox" id="reduce" /> Reduce motion</label>
-      <button id="start">Begin the ritual</button>
+      <button id="start">${firstTime ? "Begin the tutorial" : "Begin the ritual"}</button>
+      ${firstTime ? "" : '<button class="link" id="tutorial">Replay the tutorial</button>'}
       <p class="help">Phone: tap the Angle Wheel to lean, tap a panel when the pick opens, drag through the points when an obstacle pops up.<br/>Desktop: arrow keys or A, W, D to lean and to pick, Space for your skill, mouse to trace.</p>
     </div>`;
   const lineage = document.getElementById("lineage") as HTMLSelectElement;
@@ -89,6 +158,20 @@ function showMenu(): void {
   };
   lineage.addEventListener("change", fillClasses);
   fillClasses();
+  // D-63: a Randomize button in customization.
+  (document.getElementById("random") as HTMLButtonElement).onclick = () => {
+    lineage.value = LINEAGES[
+      Math.floor(Math.random() * LINEAGES.length)
+    ] as string;
+    fillClasses();
+    klass.selectedIndex = Math.floor(Math.random() * klass.options.length);
+  };
+  const replay = document.getElementById("tutorial");
+  if (replay)
+    replay.onclick = () => {
+      setOnboarded(false);
+      showIntro();
+    };
   (document.getElementById("start") as HTMLButtonElement).addEventListener(
     "click",
     () => {
@@ -98,24 +181,45 @@ function showMenu(): void {
         klass.value as ClassId,
         (document.getElementById("level") as HTMLSelectElement)
           .value as AiLevel,
+        firstTime,
       );
     },
   );
 }
 
-function start(lineage: Lineage, classId: ClassId, level: AiLevel): void {
+function start(
+  lineage: Lineage,
+  classId: ClassId,
+  level: AiLevel,
+  tutorial = false,
+): void {
   const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
   game = new Game(
-    { lineage, classId, level },
+    { lineage, classId, level, tutorial },
     seededRandom(seed),
     devPanel ? rulesFor(devPanel.dev) : DEFAULT_CONFIG,
   );
-  hud = new Hud(ui, game, showMenu);
+  hud = new Hud(ui, game, () => showMenu());
 }
 
 function showOver(g: Game): void {
   const box = document.createElement("div");
   box.className = "over";
+  if (g.tutorial) {
+    // D-63: the tutorial ends straight into the first real ritual.
+    box.innerHTML = `<h2>Tutorial complete</h2>
+      <p>${g.iWon ? "You won the round." : "You lost the round."} Real rituals are best of 5, with your skills and your lineage's trait.</p>
+      <button id="again">Play your first ritual</button>`;
+    ui.appendChild(box);
+    (box.querySelector("#again") as HTMLButtonElement).addEventListener(
+      "click",
+      () => {
+        setOnboarded(true);
+        showMenu();
+      },
+    );
+    return;
+  }
   box.innerHTML = `<h2>${g.iWon ? "Ritual won" : "Ritual lost"}</h2>
     <p>You ${g.ritual.wins[g.myRole]} - ${g.ritual.wins[g.theirRole]} AI · practice pays no diamonds</p>
     <p class="reads">Reads ${g.reads.read} · Saw through ${g.reads.sawThrough} · Baited ${g.reads.baited}</p>
@@ -123,7 +227,7 @@ function showOver(g: Game): void {
   ui.appendChild(box);
   (box.querySelector("#again") as HTMLButtonElement).addEventListener(
     "click",
-    showMenu,
+    () => showMenu(),
   );
 }
 
@@ -150,7 +254,8 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-showMenu();
+if (isOnboarded()) showMenu();
+else showIntro();
 
 // Installable web app (D-74): register the offline shell.
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
