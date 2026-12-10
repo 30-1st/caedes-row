@@ -47,6 +47,10 @@ export class Hud {
   private readonly flashSub: HTMLElement;
   private readonly banner: HTMLElement;
   private readonly wheelFx: HTMLElement;
+  /** D-63: tutorial hints, each shown the first time its moment comes. */
+  private readonly hint: HTMLElement;
+  private readonly hintsShown = new Set<string>();
+  private readonly hintsDone = new Set<string>();
   private readonly wheelDisc: SVGGElement;
   private readonly wheelResult: HTMLElement;
   private drawing = false;
@@ -81,6 +85,7 @@ export class Hud {
       </svg>`;
     this.wheelDisc = this.wheelFx.querySelector(".wheel-disc") as SVGGElement;
     this.wheelResult = el("div", "wheel-result", this.wheelFx);
+    this.hint = el("div", "hint hidden", root);
     this.flash = el("div", "flash", root);
     this.flashText = el("div", "flash-text", this.flash);
     this.flashSub = el("div", "flash-sub", this.flash);
@@ -148,6 +153,39 @@ export class Hud {
   }
 
   /** Desktop keys: arrows or A, W, D for the wheel and the pick; Space for the skill. */
+  /** D-63: the tutorial teaches the Angle Wheel, the pick and line tracing as each first comes up. */
+  private renderHint(g: Game): void {
+    let text = "";
+    if (g.tutorial) {
+      // Each hint shows while its moment lasts, the first time only.
+      const once = (id: string, active: boolean, words: string) => {
+        if (active && !this.hintsDone.has(id)) {
+          text = words;
+          this.hintsShown.add(id);
+        } else if (!active && this.hintsShown.has(id)) this.hintsDone.add(id);
+      };
+      once(
+        "wheel",
+        g.phase === "chase" && g.trace === null && g.round.t < 8,
+        "Tap the Angle Wheel to lean. Your lean is your tell: the other player sees it.",
+      );
+      once(
+        "trace",
+        g.trace !== null && !g.trace.done,
+        "Obstacle! Draw one line through the points, in order, before the time runs out.",
+      );
+      once(
+        "pick",
+        g.phase === "pick",
+        g.myRole === "hunter"
+          ? "Pick the panel you think they will pick. Their lean is a hint, and it can be a bluff."
+          : "Pick a different panel from the hunter. Their lean is a hint, and it can be a bluff.",
+      );
+    }
+    this.hint.textContent = text;
+    this.hint.classList.toggle("hidden", text === "");
+  }
+
   key(code: string): void {
     const map: Record<string, Panel> = {
       ArrowLeft: "left",
@@ -195,6 +233,10 @@ export class Hud {
     });
     this.skill.textContent = skillName(g.mySkill);
     this.skill.disabled = !g.skillReady;
+    // D-109: the skill button arrives after the tutorial.
+    this.skill.classList.toggle("hidden", g.tutorial);
+
+    this.renderHint(g);
 
     // Opening effects (D-91): the wheel spins and lands on the toss; the baptism plays in the scene.
     const step = g.phase === "opening" ? g.opening[0] : undefined;
@@ -217,7 +259,7 @@ export class Hud {
         ? ""
         : step?.kind === "baptism"
           ? `Baptism: the life blessing gives the hunter the ${step.weapon} weapon`
-          : g.phase === "over"
+          : g.phase === "over" && !g.tutorial
             ? g.iWon
               ? "Ritual won"
               : "Ritual lost"

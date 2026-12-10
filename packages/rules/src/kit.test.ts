@@ -84,3 +84,30 @@ describe("once per ritual (D-104, D-105, D-86)", () => {
     ).toBe(0);
   });
 });
+
+describe("traits off (D-109)", () => {
+  it("a kit with traits off brings no lineage trait and no Prophecy", async () => {
+    const { kitEffects } = await import("./index");
+    const villain = kitFor(
+      { lineage: "villain", classId: "plaguebringer" },
+      "hunter",
+    );
+    const bare = kitFor(
+      { lineage: "villain", classId: "plaguebringer" },
+      "hunter",
+      {
+        skills: false,
+        traits: false,
+      },
+    );
+    expect(kitEffects(villain, undefined).bleedS).toBeGreaterThan(0);
+    expect(kitEffects(bare, undefined).bleedS).toBe(0);
+    expect(bare.skills).toEqual([]);
+    const heretic = kitFor(
+      { lineage: "heretic", classId: "martyr" },
+      "hunted",
+      { traits: false },
+    );
+    expect(newRitualUses(heretic).prophecyLeft).toBe(0);
+  });
+});

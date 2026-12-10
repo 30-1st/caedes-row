@@ -123,3 +123,21 @@ describe("slow motion as a strike comes (presentation only)", () => {
     expect(frames).toBeLessThan(250);
   });
 });
+
+describe("tutorial ritual (D-63, D-109, D-112)", () => {
+  it("is one 45 s round against the Easy AI with no skills or traits on either side", () => {
+    const g = new Game(
+      { lineage: "heretic", classId: "prophet", level: "hard", tutorial: true },
+      seededRandom(31),
+    );
+    expect(g.tutorial).toBe(true);
+    expect(g.level).toBe("easy");
+    expect(g.ritual.roundLengths[0]).toBe(45);
+    expect(g.mySkill).toBeNull();
+    expect(g.round.fx.huntedTellFlicker).toBe(0);
+    let frames = 0;
+    while (g.phase !== "over" && frames++ < 60 * 400) g.update(1 / 60);
+    expect(g.phase).toBe("over");
+    expect(g.ritual.round).toBe(1);
+  });
+});

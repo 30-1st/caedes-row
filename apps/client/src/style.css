@@ -398,3 +398,45 @@ button:disabled {
   color: var(--gold);
   text-shadow: 0 2px 6px #000;
 }
+
+/* D-63: tutorial hints. */
+.hint {
+  position: absolute;
+  left: 50%;
+  top: 11%;
+  transform: translateX(-50%);
+  width: min(88vw, 420px);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #0c0c0ee6;
+  border: 1px solid var(--gold);
+  color: #f4ead8;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  text-align: center;
+  pointer-events: none;
+}
+.hint.hidden {
+  display: none;
+}
+
+/* D-25, D-63: first-time flow. */
+.menu .link {
+  background: none;
+  border: none;
+  color: #a9a39a;
+  text-decoration: underline;
+  padding: 4px;
+  font-size: 0.85rem;
+}
+.menu .hidden {
+  display: none;
+}
+.menu .splash {
+  max-width: 340px;
+  line-height: 1.45;
+  color: #ddd6cb;
+}
+.skill-btn.hidden {
+  display: none;
+}

@@ -16,6 +16,8 @@ export interface KitOptions {
   readonly skills?: boolean;
   /** Skill ids left out, to measure what each is worth. */
   readonly exclude?: readonly string[];
+  /** Lineage traits come along unless false (D-109's tutorial plays without them). */
+  readonly traits?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export function kitFor(c: Character, role: Role, opts: KitOptions = {}): Kit {
   const exclude = opts.exclude ?? [];
   return {
     lineage: c.lineage,
+    ...(opts.traits === false ? { traits: false } : {}),
     skills:
       opts.skills === false
         ? []
@@ -54,9 +57,10 @@ export interface RitualUses {
 
 /** A fresh ritual: no actives used; a Heretic hunted holds one Prophecy when traits are on (D-86). */
 export function newRitualUses(huntedKit: Kit, traitsOn = true): RitualUses {
+  const on = traitsOn && huntedKit.traits !== false;
   return {
     activesUsed: { hunter: 0, hunted: 0 },
-    prophecyLeft: traitsOn && huntedKit.lineage === "heretic" ? 1 : 0,
+    prophecyLeft: on && huntedKit.lineage === "heretic" ? 1 : 0,
   };
 }
 

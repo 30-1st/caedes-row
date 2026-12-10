@@ -31,6 +31,7 @@ import {
   takeProphecy,
   type Character,
   type RitualUses,
+  withPatch,
   type ClassId,
   type Lineage,
   type ObstacleTier,
@@ -56,7 +57,18 @@ export interface PlayerChoice {
   readonly lineage: Lineage;
   readonly classId: ClassId;
   readonly level: AiLevel;
+  /** D-63, D-109, D-112: the first-time tutorial ritual, bare and short. */
+  readonly tutorial?: boolean;
 }
+
+/**
+ * D-112: the tutorial is one round of 45 s against the Easy AI, with skills and traits off for both sides
+ * (D-109), so a new player reaches a real ritual within 2 minutes (D-63).
+ */
+export const TUTORIAL_PATCH = {
+  ritual: { roundsToWin: 1 },
+  timer: { firstRoundS: 45 },
+} as const;
 
 /** A player trace in progress: the points to pass, in order, and the line drawn so far (D-03, D-10). */
 export interface TraceTask {
@@ -181,15 +193,25 @@ export class Game {
   /** Actives used and Prophecy left this ritual, kept by the shared rules (D-84, D-86). */
   private uses!: RitualUses;
   private acc = 0;
+  /** D-109: the tutorial plays bare, with no skills or traits on either side. */
+  readonly tutorial: boolean;
+  private kit(c: Character, role: Role) {
+    return kitFor(
+      c,
+      role,
+      this.tutorial ? { skills: false, traits: false } : {},
+    );
+  }
 
   constructor(
     choice: PlayerChoice,
     rand: () => number,
     cfg: RulesConfig = DEFAULT_CONFIG,
   ) {
-    this.cfg = cfg;
+    this.tutorial = choice.tutorial === true;
+    this.cfg = this.tutorial ? withPatch(cfg, TUTORIAL_PATCH) : cfg;
     this.rand = rand;
-    this.level = choice.level;
+    this.level = this.tutorial ? "easy" : choice.level;
     this.me = { lineage: choice.lineage, classId: choice.classId };
     // Practice matchmaking: a random opponent the one pool could pair with you (D-02, D-98).
     const options = otherLineages(choice.lineage);
@@ -217,12 +239,15 @@ export class Game {
     this.opening = openingSequence(roles, hunter.classId);
     this.openingLeftS = OPENING_S[this.opening[0]?.kind ?? "round"];
     const hunted = this.myRole === "hunted" ? this.me : this.them;
-    const fx = kitEffects(kitFor(hunter, "hunter"), kitFor(hunted, "hunted"));
+    const fx = kitEffects(
+      this.kit(hunter, "hunter"),
+      this.kit(hunted, "hunted"),
+    );
     this.ritual = createRitual(
       this.cfg,
       fx.streakBonus ?? this.cfg.timer.huntedStreakBonus,
     );
-    this.uses = newRitualUses(kitFor(hunted, "hunted"));
+    this.uses = newRitualUses(this.kit(hunted, "hunted"));
     this.map = pickMap(rand);
     this.startRound();
   }
@@ -288,8 +313,8 @@ export class Game {
           this.rand,
           this.cfg,
         ),
-        hunterKit: kitFor(this.hunter, "hunter"),
-        huntedKit: kitFor(this.hunted, "hunted"),
+        hunterKit: this.kit(this.hunter, "hunter"),
+        huntedKit: this.kit(this.hunted, "hunted"),
       },
       this.cfg,
     );
