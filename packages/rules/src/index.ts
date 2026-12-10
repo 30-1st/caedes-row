@@ -128,6 +128,7 @@ export {
 } from "./skills";
 export {
   kitFor,
+  skillOptions,
   newRitualUses,
   pressSkill,
   takeProphecy,

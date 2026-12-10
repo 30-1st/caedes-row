@@ -4,6 +4,9 @@ import {
   CLASSES,
   DEFAULT_CONFIG,
   LINEAGES,
+  SKILLS,
+  allowedRoles,
+  skillOptions,
   seededRandom,
   type ClassId,
   type Lineage,
@@ -69,6 +72,30 @@ const setOnboarded = (done: boolean): void => {
   }
 };
 
+const skillLabel = (id: string): string => {
+  const s = SKILLS.find((x) => x.id === id);
+  return s ? `${s.name} (${s.kind})` : id;
+};
+const loadLoadout = (classId: ClassId): string[] => {
+  try {
+    return JSON.parse(
+      window.localStorage.getItem(`caedes.loadout.${classId}`) ?? "[]",
+    ) as string[];
+  } catch {
+    return [];
+  }
+};
+const saveLoadout = (classId: ClassId, ids: string[]): void => {
+  try {
+    window.localStorage.setItem(
+      `caedes.loadout.${classId}`,
+      JSON.stringify(ids),
+    );
+  } catch {
+    // Storage blocked: the choice lasts for this visit.
+  }
+};
+
 const SPLASHES = [
   {
     title: "One hunts. One is hunted.",
@@ -129,6 +156,7 @@ function showMenu(firstTime = false): void {
       <label>Lineage<select id="lineage"></select></label>
       <p class="note" id="lineage-note"></p>
       <label>Class<select id="class"></select></label>
+      <div class="loadout ${firstTime ? "hidden" : ""}" id="loadout"></div>
       <button class="link" id="random">Randomize</button>
       <label class="${firstTime ? "hidden" : ""}">AI level<select id="level">
         <option value="easy">Easy</option>
@@ -155,7 +183,42 @@ function showMenu(firstTime = false): void {
         );
     // D-63: a one-line role warning on the lineage pick.
     note.textContent = LINEAGE_NOTE[lineage.value as Lineage];
+    fillLoadout();
   };
+  // D-84: the loadout, one active and one passive. Only hunter-only and hunted-only classes choose;
+  // the others bring their one active and one passive for whichever role they play.
+  const loadoutBox = document.getElementById("loadout") as HTMLElement;
+  const fillLoadout = () => {
+    const classId = klass.value as ClassId;
+    const saved = loadLoadout(classId);
+    loadoutBox.innerHTML = "";
+    for (const role of allowedRoles(lineage.value as Lineage)) {
+      const { actives, passives } = skillOptions(classId, role);
+      const row = document.createElement("div");
+      row.className = "loadout-row";
+      const title = role === "hunter" ? "As Shikari" : "As Shikar";
+      if (actives.length > 1 || passives.length > 1) {
+        row.innerHTML = `<span>${title}</span>`;
+        for (const ids of [actives, passives]) {
+          const sel = document.createElement("select");
+          sel.className = "loadout-pick";
+          for (const id of ids) sel.add(new Option(skillLabel(id), id));
+          const keep = ids.find((id) => saved.includes(id));
+          if (keep) sel.value = keep;
+          sel.onchange = () => saveLoadout(classId, currentLoadout());
+          row.appendChild(sel);
+        }
+      } else {
+        row.innerHTML = `<span>${title}</span> ${[...actives, ...passives].map(skillLabel).join(" + ")}`;
+      }
+      loadoutBox.appendChild(row);
+    }
+  };
+  const currentLoadout = (): string[] =>
+    [...loadoutBox.querySelectorAll<HTMLSelectElement>(".loadout-pick")].map(
+      (s) => s.value,
+    );
+  klass.addEventListener("change", fillLoadout);
   lineage.addEventListener("change", fillClasses);
   fillClasses();
   // D-63: a Randomize button in customization.
@@ -182,6 +245,7 @@ function showMenu(firstTime = false): void {
         (document.getElementById("level") as HTMLSelectElement)
           .value as AiLevel,
         firstTime,
+        currentLoadout(),
       );
     },
   );
@@ -192,10 +256,11 @@ function start(
   classId: ClassId,
   level: AiLevel,
   tutorial = false,
+  loadout: string[] = [],
 ): void {
   const seed = (Date.now() ^ Math.floor(performance.now() * 1000)) >>> 0;
   game = new Game(
-    { lineage, classId, level, tutorial },
+    { lineage, classId, level, tutorial, loadout },
     seededRandom(seed),
     devPanel ? rulesFor(devPanel.dev) : DEFAULT_CONFIG,
   );

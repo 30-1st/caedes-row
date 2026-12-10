@@ -200,9 +200,9 @@ export const DEFAULT_CONFIG: RulesConfig = {
   },
   round: {
     // D-102 (15 to 13 m), D-105 (to 12.5 m), D-106 (to 17 m with fewer obstacles), D-107 (to 13.5 m once
-    // picks and traces took twice as long), D-111 (to 14 m with the designed configurations): balances the
-    // roles and gives each round a build-up.
-    startGapM: 14,
+    // picks and traces took twice as long), D-111 (to 14 m with the designed configurations), D-113 (to 14.5 m with all 32 skills): balances
+    // the roles and gives each round a build-up.
+    startGapM: 14.5,
   },
   angleWheel: { leanDodgeBonusM: 0, leanHitPullM: 0 },
   // Run 05: 0.55 lets reading clearly beat luck (73% to 31%) without crushing new players (88% to 18% at 0.85).

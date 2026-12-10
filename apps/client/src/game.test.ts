@@ -141,3 +141,20 @@ describe("tutorial ritual (D-63, D-109, D-112)", () => {
     expect(g.ritual.round).toBe(1);
   });
 });
+
+describe("loadout (D-84, D-113)", () => {
+  it("the player's chosen active and passive come into the ritual", () => {
+    const g = new Game(
+      {
+        lineage: "heretic",
+        classId: "prophet",
+        level: "easy",
+        loadout: ["omen", "faithful"],
+      },
+      seededRandom(41),
+    );
+    expect(g.mySkill).toBe("omen");
+    expect(g.round.fx.firstTraceTimeMultiplier).toBeGreaterThan(1);
+    expect(g.round.fx.huntedTellFlicker).toBe(0);
+  });
+});

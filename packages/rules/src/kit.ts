@@ -5,6 +5,7 @@ import type { Lineage } from "./roles";
 import type { Role } from "./timer";
 import { useActive, type RoundState } from "./round";
 import type { Kit } from "./skills";
+import type { RulesConfig } from "./config";
 
 export interface Character {
   readonly lineage: Lineage;
@@ -18,26 +19,38 @@ export interface KitOptions {
   readonly exclude?: readonly string[];
   /** Lineage traits come along unless false (D-109's tutorial plays without them). */
   readonly traits?: boolean;
+  /** D-84: the skill ids the player chose to bring; any slot left empty takes the starting skill. */
+  readonly loadout?: readonly string[];
+}
+
+/** D-84: the skills a class offers for one role, split into actives and passives. */
+export function skillOptions(classId: ClassId, role: Role) {
+  const all = SKILLS.filter((s) => s.classId === classId && s.role === role);
+  return {
+    actives: all.filter((s) => s.kind === "active").map((s) => s.id),
+    passives: all.filter((s) => s.kind === "passive").map((s) => s.id),
+  };
 }
 
 /**
- * D-84: the kit a character brings for the role it plays: its class's skills for that role, plus its
- * lineage trait (D-86). Every starting skill is unlocked here; Phase 5 limits it to the ones owned.
+ * D-84, D-113: the kit a character brings for the role it plays: one active and one passive of its class
+ * for that role (the player's loadout, or the starting set when none is given), plus its lineage trait
+ * (D-86). Every skill counts as unlocked here; the server limits it to the ones owned (D-92).
  */
 export function kitFor(c: Character, role: Role, opts: KitOptions = {}): Kit {
   const exclude = opts.exclude ?? [];
+  const { actives, passives } = skillOptions(c.classId, role);
+  const choose = (ids: string[]) => {
+    const allowed = ids.filter((id) => !exclude.includes(id));
+    return allowed.find((id) => opts.loadout?.includes(id)) ?? allowed[0];
+  };
+  const picked = [choose(actives), choose(passives)].filter(
+    (id): id is string => id !== undefined,
+  );
   return {
     lineage: c.lineage,
     ...(opts.traits === false ? { traits: false } : {}),
-    skills:
-      opts.skills === false
-        ? []
-        : SKILLS.filter(
-            (s) =>
-              s.classId === c.classId &&
-              s.role === role &&
-              !exclude.includes(s.id),
-          ).map((s) => s.id),
+    skills: opts.skills === false ? [] : picked,
   };
 }
 
@@ -69,9 +82,10 @@ export function pressSkill(
   s: RoundState,
   who: Role,
   uses: RitualUses,
+  cfg?: RulesConfig,
 ): { state: RoundState; uses: RitualUses } {
   const before = s.activeUsed[who];
-  const state = useActive(s, who, uses.activesUsed[who]);
+  const state = useActive(s, who, uses.activesUsed[who], cfg);
   if (!state.activeUsed[who] || before) return { state, uses };
   return {
     state,

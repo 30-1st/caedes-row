@@ -70,7 +70,7 @@ Weapons are used only when hunting (D-46). Ranges, window conditions, miss stagg
 ## 6. Obstacles
 
 Both roles face obstacles (D-40). Each is a timed pop-up: trace a line through its points, in order, before time runs out (D-03, D-10).
-- Each round the hunted starts 14 m ahead (*starting value*). Each ritual is on a random map (D-56): Mareth or Ossaru coast. Each map has 4 designed obstacle configurations; a new one is drawn every round and mirrored half the time. Each fixes where obstacles go and each spot's tier, about 70 m apart in the calm first half and 45 m in the dense second half; in later rounds a spot steps up one tier up to 40% of the time (D-55, D-59, *starting values*).
+- Each round the hunted starts 14.5 m ahead (*starting value*). Each ritual is on a random map (D-56): Mareth or Ossaru coast. Each map has 4 designed obstacle configurations; a new one is drawn every round and mirrored half the time. Each fixes where obstacles go and each spot's tier, about 70 m apart in the calm first half and 45 m in the dense second half; in later rounds a spot steps up one tier up to 40% of the time (D-55, D-59, *starting values*).
 - An obstacle the hunted has passed and the hunter has not blocks the line for mid and long weapons (D-89). The pick window never opens during a trace.
 
 | Tier | Points | Time |
@@ -106,6 +106,22 @@ Each player brings 1 unlocked active and 1 unlocked passive skill from their cla
 | Prophet | Heretic | None | Doubt | Passive | Hunted | The head-angle tell flickers now and then, so the hunter reads it less reliably |
 | Martyr | Heretic | None | Third Wind | Passive | Hunted | Back-to-back streak bonus rises from 60% to 125% (A-01) |
 | Martyr | Heretic | None | Blood Price | Active | Hunted | Losing a heart triggers a short speed burst |
+| Headsman | Executioner | Close | Dread | Active | Hunter | The hunted's next trace gains 1 extra point |
+| Headsman | Executioner | Close | Patient Blade | Passive | Hunter | On the window right after a dodge, the hunted's lean shows 15% clearer |
+| Chainbearer | Executioner | Mid | Reel In | Active | Hunter | Pulls the hunted 1.5 m closer at once; only usable out of attack range |
+| Chainbearer | Executioner | Mid | Long Links | Passive | Hunter | Mid range reaches 0.5 m farther |
+| Plaguebringer | Villain | Long | Plague Cloud | Active | Hunted | The hunter's next trace gets 20% less time |
+| Plaguebringer | Villain | Long | Carrier | Passive | Hunted | After any strike, the hunter's stagger lasts 0.5 s longer |
+| Hookhand | Villain | Mid | Barbed Hook | Passive | Hunter | A hit opens 1 m less gap, so the next strike comes sooner |
+| Hookhand | Villain | Mid | Slick | Passive | Hunted | The second failed trace each round is forgiven too |
+| Enforcer | Vigilante | Close | Pursuit | Passive | Hunter | When the hunted fails a trace, the hunter runs 5% faster for 3 s |
+| Enforcer | Vigilante | Close | Sidestep | Active | Hunted | The next dodge opens 1.5 m more gap |
+| Netcaster | Vigilante | Mid | Tangle | Passive | Hunter | A hunted who fails a trace stays slowed 0.5 s longer |
+| Netcaster | Vigilante | Mid | Throw Off | Active | Hunted | For the next window, the hunter sees a random lean instead of the real one |
+| Prophet | Heretic | None | Omen | Active | Hunted | For the next window, the hunter's tell shows at full clarity; once per ritual |
+| Prophet | Heretic | None | Faithful | Passive | Hunted | The first trace each round gets 15% more time |
+| Martyr | Heretic | None | Penance | Active | Hunted | The next hit still costs a heart, but opens 2 m more gap |
+| Martyr | Heretic | None | Martyr's Calm | Passive | Hunted | While wounded, traces keep their full time |
 
 The other 16 skills (2 per class) are drafted in production for Khma's approval (D-85).
 

@@ -31,10 +31,26 @@ describe("classes (D-83)", () => {
 });
 
 describe("skills (D-84, D-85)", () => {
-  it("16 starting skills, 2 per class, with unique ids", () => {
-    expect(SKILLS).toHaveLength(16);
-    expect(new Set(SKILLS.map((s) => s.id)).size).toBe(16);
-    for (const c of classIds) expect(skillsForClass(c)).toHaveLength(2);
+  it("32 skills, 4 per class (2 actives, 2 passives), with unique ids (D-84, D-113)", () => {
+    expect(SKILLS).toHaveLength(32);
+    expect(new Set(SKILLS.map((s) => s.id)).size).toBe(32);
+    for (const c of classIds) {
+      const mine = skillsForClass(c);
+      expect(mine).toHaveLength(4);
+      expect(mine.filter((s) => s.kind === "active")).toHaveLength(2);
+    }
+  });
+
+  it("each slot the class chart reserves is filled by exactly one skill (D-84)", () => {
+    for (const c of classIds) {
+      const filled = skillsForClass(c)
+        .map((s) => `${s.kind}:${s.role}`)
+        .sort();
+      const slots = skillSlots(c)
+        .map((s) => `${s.kind}:${s.role}`)
+        .sort();
+      expect(filled).toEqual(slots);
+    }
   });
 
   it("each class has 4 slots: 2 actives and 2 passives", () => {

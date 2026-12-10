@@ -104,6 +104,10 @@ export interface RoundState {
   readonly huntedBurstLeftS: number;
   readonly hunterPlagueSlowLeftS: number;
   readonly crackdownLeftS: number;
+  /** Pursuit (D-113): seconds left of the hunter's boost after the hunted fails a trace. */
+  readonly hunterPursuitLeftS: number;
+  /** How the last attack window ended this round (Patient Blade reads it, D-113). */
+  readonly lastOutcome: PickOutcome | null;
   /** "pick": the attack window is open and both picks are awaited (D-76, D-93). */
   readonly phase: "chase" | "pick" | "over";
   readonly winner: Role | null;
@@ -119,6 +123,8 @@ export type TraceJudge = (
   tier: ObstacleTier,
   timeLimitS: number,
   toleranceBonus: number,
+  /** Dread (D-113): points added to this trace. */
+  extraPoints: number,
 ) => boolean | TraceVerdict;
 
 /**
@@ -150,7 +156,15 @@ export function startRound(
     t: 0,
     hunterX: 0,
     huntedX: cfg.round.startGapM,
-    hunted: startHuntedRound(cfg),
+    hunted: (() => {
+      const h = startHuntedRound(cfg);
+      const fx = kitEffects(setup.hunterKit, setup.huntedKit);
+      // Slick (D-113): one more forgiven trace fail each round.
+      return {
+        ...h,
+        freeStumblesLeft: h.freeStumblesLeft + fx.extraFreeStumbles,
+      };
+    })(),
     hunterStaggerLeftS: 0,
     hunterMissSlowLeftS: 0,
     hunterStumbleLeftS: 0,
@@ -167,6 +181,8 @@ export function startRound(
     huntedBurstLeftS: 0,
     hunterPlagueSlowLeftS: 0,
     crackdownLeftS: 0,
+    hunterPursuitLeftS: 0,
+    lastOutcome: null,
     phase: "chase",
     winner: null,
     stats: {
@@ -191,10 +207,26 @@ export function useActive(
   s: RoundState,
   who: Role,
   usedThisRitual = 0,
+  cfg: RulesConfig = DEFAULT_CONFIG,
 ): RoundState {
   const id = who === "hunter" ? s.fx.hunterActive : s.fx.huntedActive;
   if (id === null || s.activeUsed[who] || s.phase === "over") return s;
   if (usedThisRitual >= usesPerRitual(id)) return s;
+  if (id === "reel-in") {
+    // Reel In (D-113): fires at once, and only out of attack range.
+    const range =
+      cfg.combat.weapons[s.setup.hunterWeapon].rangeM +
+      (s.setup.hunterWeapon === "mid" ? s.fx.midRangeBonusM : 0);
+    if (s.phase !== "chase" || s.huntedX - s.hunterX <= range) return s;
+    return {
+      ...s,
+      huntedX: Math.max(
+        s.hunterX + 0.5,
+        s.huntedX - activeEffect("reel-in", "pullM"),
+      ),
+      activeUsed: { ...s.activeUsed, [who]: true },
+    };
+  }
   return {
     ...s,
     armed: { ...s.armed, [who]: id },
@@ -220,9 +252,14 @@ export function tellClarity(
   const base = cfg.tells.clarityAtWindow;
   if (viewer === "hunter") {
     if (s.crackdownLeftS > 0) return 1;
-    return base * (1 - s.fx.huntedTellFlicker);
+    // Throw Off (D-113): the hunter sees a random lean this window; Crackdown beats it.
+    if (s.armed.hunted === "throw-off") return 0;
+    // Patient Blade (D-113): clearer on the window right after a dodge.
+    const patient = s.lastOutcome === "dodge" ? s.fx.clarityAfterDodge : 0;
+    return Math.min(1, base * (1 - s.fx.huntedTellFlicker) + patient);
   }
-  return prophecy ? 1 : base;
+  // Prophecy (D-86) or Omen (D-113): the hunter's tell at full clarity.
+  return prophecy || s.armed.hunted === "omen" ? 1 : base;
 }
 
 /**
@@ -260,9 +297,9 @@ export function tickChase(
   if (s.phase !== "chase") return s;
   const { setup, fx } = s;
   const markArmed = s.armed.hunter === "execution-mark";
-  const rangeBonus = markArmed
-    ? activeEffect("execution-mark", "rangeBonusM")
-    : 0;
+  const rangeBonus =
+    (markArmed ? activeEffect("execution-mark", "rangeBonusM") : 0) +
+    (setup.hunterWeapon === "mid" ? fx.midRangeBonusM : 0);
   const weaponBase = cfg.combat.weapons[setup.hunterWeapon];
   const weapon = { ...weaponBase, rangeM: weaponBase.rangeM + rangeBonus };
   const wcfg: RulesConfig =
@@ -291,7 +328,8 @@ export function tickChase(
       cfg,
     ) *
     tracingSpeedMultiplier(s.hunterTrace !== null, cfg) *
-    (s.hunterPlagueSlowLeftS > 0 ? fx.plagueSlowMultiplier : 1);
+    (s.hunterPlagueSlowLeftS > 0 ? fx.plagueSlowMultiplier : 1) *
+    (s.hunterPursuitLeftS > 0 ? fx.pursuitMultiplier : 1);
   const vHunted =
     huntedSpeed(s.hunted, setup.huntedArmor, cfg, fx.braceReduction) *
     huntedStumbleMultiplier(s.huntedStumbleLeftS, cfg) *
@@ -321,6 +359,7 @@ export function tickChase(
       hunterTrace = null;
     }
   }
+  let pursuitLeft = down(s.hunterPursuitLeftS, dt);
   let huntedTrace = s.huntedTrace;
   if (huntedTrace !== null) {
     const leftS = huntedTrace.leftS - dt;
@@ -330,6 +369,8 @@ export function tickChase(
         const r = huntedFailsObstacle(hunted);
         hunted = r.state;
         stats = { ...stats, huntedTraceFails: stats.huntedTraceFails + 1 };
+        // Pursuit (D-113): the hunter speeds up whenever the hunted fails a trace.
+        if (fx.pursuitS > 0) pursuitLeft = fx.pursuitS;
         if (r.forgiven)
           stats = {
             ...stats,
@@ -337,7 +378,7 @@ export function tickChase(
           };
         else
           huntedStumble =
-            cfg.combat.huntedStumbleS * fx.huntedStumbleMultiplier;
+            cfg.combat.huntedStumbleS * fx.huntedStumbleMultiplier + fx.tangleS;
       }
       huntedTrace = null;
     }
@@ -351,10 +392,16 @@ export function tickChase(
     nextForHunter !== undefined &&
     nextForHunter.x <= hunterX
   ) {
-    const limit = traceTimeLimitS(nextForHunter.tier, false, cfg);
+    // Plague Cloud (D-113): the hunter's next trace gets less time.
+    const cloud =
+      armed.hunted === "plague-cloud"
+        ? activeEffect("plague-cloud", "nextTraceTimeMultiplier", 1)
+        : 1;
+    if (cloud !== 1) armed = { ...armed, hunted: null };
+    const limit = traceTimeLimitS(nextForHunter.tier, false, cfg) * cloud;
     hunterTrace = beginTrace(
       limit,
-      judge("hunter", nextForHunter.tier, limit, fx.hunterToleranceBonus),
+      judge("hunter", nextForHunter.tier, limit, fx.hunterToleranceBonus, 0),
     );
     hunterNext++;
   }
@@ -371,11 +418,24 @@ export function tickChase(
         ? activeEffect("miasma", "nextTraceTimeMultiplier", 1)
         : 1;
     if (miasma !== 1) armed = { ...armed, hunter: null };
+    // Dread (D-113): the hunted's next trace gains points.
+    const extra =
+      armed.hunter === "dread" ? activeEffect("dread", "extraTracePoints") : 0;
+    if (extra > 0) armed = { ...armed, hunter: null };
+    // Martyr's Calm keeps full time while wounded; Faithful adds time to the first trace (D-113).
+    const wounded = hunted.wounded && !fx.woundedTraceFullTime;
+    const first = huntedNext === 0 ? fx.firstTraceTimeMultiplier : 1;
     const limit =
-      traceTimeLimitS(nextForHunted.tier, hunted.wounded, cfg) * miasma;
+      traceTimeLimitS(nextForHunted.tier, wounded, cfg) * miasma * first;
     huntedTrace = beginTrace(
       limit,
-      judge("hunted", nextForHunted.tier, limit, fx.huntedToleranceBonus),
+      judge(
+        "hunted",
+        nextForHunted.tier,
+        limit,
+        fx.huntedToleranceBonus,
+        extra,
+      ),
     );
     huntedNext++;
   }
@@ -419,6 +479,7 @@ export function tickChase(
     huntedBurstLeftS: down(s.huntedBurstLeftS, dt),
     hunterPlagueSlowLeftS: down(s.hunterPlagueSlowLeftS, dt),
     crackdownLeftS: down(s.crackdownLeftS, dt),
+    hunterPursuitLeftS: pursuitLeft,
     stats,
   };
 
@@ -495,11 +556,14 @@ export function resolveAttack(
   };
   const hunted = after.heartLost ? takeHit(s.hunted) : s.hunted;
   const t = s.t + pickTimeS;
-  let armed = consume(s, "hunted", "foresight");
+  // Window skills are spent on this window: Foresight, Throw Off, Omen.
+  let armed = s.armed;
+  for (const id of ["foresight", "throw-off", "omen"])
+    armed = consume({ ...s, armed }, "hunted", id);
   const cooldownS =
-    outcome === "dodge"
+    (outcome === "dodge"
       ? after.cooldownS * fx.missStaggerMultiplier
-      : after.cooldownS;
+      : after.cooldownS) + (outcome === "whiff" ? 0 : fx.carrierStaggerS);
 
   const base: RoundState = {
     ...s,
@@ -512,6 +576,7 @@ export function resolveAttack(
       : s.hunterMissSlowLeftS,
     hunterAimingS: 0,
     hunterTimeInRangeS: 0,
+    lastOutcome: outcome,
     phase: "chase",
   };
   if (hunted.dead) {
@@ -545,6 +610,15 @@ export function resolveAttack(
       gapM = Math.max(w.rangeM, gapM - activeEffect("drag", "pullM"));
       armed = { ...armed, hunter: null };
     }
+    if (outcome === "hit") {
+      // Barbed Hook closes the gap; Penance opens it (D-113).
+      if (fx.hitGapReductionM > 0)
+        gapM = Math.max(w.rangeM, gapM - fx.hitGapReductionM);
+      if (armed.hunted === "penance") {
+        gapM += activeEffect("penance", "hitGapBonusM");
+        armed = { ...armed, hunted: null };
+      }
+    }
     if (outcome === "dodge") {
       if (armed.hunter === "snag") {
         gapM =
@@ -554,6 +628,10 @@ export function resolveAttack(
       }
       if (armed.hunted === "slip-the-hook") {
         gapM += activeEffect("slip-the-hook", "repositionM");
+        armed = { ...armed, hunted: null };
+      }
+      if (armed.hunted === "sidestep") {
+        gapM += activeEffect("sidestep", "dodgeGapBonusM");
         armed = { ...armed, hunted: null };
       }
     }

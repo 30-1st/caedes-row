@@ -46,6 +46,25 @@ export interface KitEffects {
   readonly huntedTellFlicker: number;
   /** Third Wind: back-to-back streak bonus (A-01), applied by the ritual. */
   readonly streakBonus: number | null;
+  /** D-113 passives. Patient Blade: lean clarity added on the window after a dodge. */
+  readonly clarityAfterDodge: number;
+  /** Long Links: extra mid range, in metres. */
+  readonly midRangeBonusM: number;
+  /** Carrier: seconds added to the hunter's stagger after a hit or dodge. */
+  readonly carrierStaggerS: number;
+  /** Barbed Hook: metres taken off the gap after a hit. */
+  readonly hitGapReductionM: number;
+  /** Slick: extra forgiven trace fails each round. */
+  readonly extraFreeStumbles: number;
+  /** Pursuit: the hunter's speed boost after the hunted fails a trace. */
+  readonly pursuitMultiplier: number;
+  readonly pursuitS: number;
+  /** Tangle: seconds added to the hunted's stumble. */
+  readonly tangleS: number;
+  /** Faithful: the hunted's first trace each round gets this much more time. */
+  readonly firstTraceTimeMultiplier: number;
+  /** Martyr's Calm: a wounded hunted keeps full trace time. */
+  readonly woundedTraceFullTime: boolean;
   /** The active skill each side brought, if any. */
   readonly hunterActive: string | null;
   readonly huntedActive: string | null;
@@ -107,6 +126,32 @@ export function kitEffects(hunter?: Kit, hunted?: Kit): KitEffects {
     streakBonus: has(hunted, "third-wind")
       ? (effectOf("third-wind").streakBonus ?? null)
       : null,
+    clarityAfterDodge: has(hunter, "patient-blade")
+      ? (effectOf("patient-blade").clarityAfterDodge ?? 0)
+      : 0,
+    midRangeBonusM: has(hunter, "long-links")
+      ? (effectOf("long-links").midRangeBonusM ?? 0)
+      : 0,
+    carrierStaggerS: has(hunted, "carrier")
+      ? (effectOf("carrier").staggerBonusS ?? 0)
+      : 0,
+    hitGapReductionM: has(hunter, "barbed-hook")
+      ? (effectOf("barbed-hook").hitGapReductionM ?? 0)
+      : 0,
+    extraFreeStumbles: has(hunted, "slick")
+      ? (effectOf("slick").extraFreeStumbles ?? 0)
+      : 0,
+    pursuitMultiplier: has(hunter, "pursuit")
+      ? (effectOf("pursuit").speedMultiplier ?? 1)
+      : 1,
+    pursuitS: has(hunter, "pursuit") ? (effectOf("pursuit").durationS ?? 0) : 0,
+    tangleS: has(hunter, "tangle")
+      ? (effectOf("tangle").stumbleBonusS ?? 0)
+      : 0,
+    firstTraceTimeMultiplier: has(hunted, "faithful")
+      ? (effectOf("faithful").firstTraceTimeMultiplier ?? 1)
+      : 1,
+    woundedTraceFullTime: has(hunted, "martyrs-calm"),
     hunterActive: activeOf(hunter),
     huntedActive: activeOf(hunted),
   };
